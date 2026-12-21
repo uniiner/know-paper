@@ -1,0 +1,49 @@
+﻿编号,类型,问题,组别,首个命中名次（0为未命中）,耗时ms,扩展词,候选页码
+T1,常规,编码器由几层相同的层堆叠而成？,raw,0,15.17,,
+T1,常规,编码器由几层相同的层堆叠而成？,expanded,2,2700.76,Encoder Layers,5 3 5 3 3 5 5
+T2,常规,多头注意力用了几个并行头？,raw,0,12.52,,
+T2,常规,多头注意力用了几个并行头？,expanded,3,2804.52,"Multi-headed Attention, Parallel Heads, Attention Mechanism",4 3 5 4 5 1 3
+T3,常规,前馈网络的内层维度是多少？,raw,0,17.16,,
+T3,常规,前馈网络的内层维度是多少？,expanded,7,2395.53,feedforward neural network inner dimension,11 11 12 12 11 12 5
+T4,常规,英德训练集包含多少句对？,raw,0,14.98,,
+T4,常规,英德训练集包含多少句对？,expanded,5,2617.68,English-German Parallel Corpora Size,9 10 9 8 7 9 6
+T5,边界,warmup_steps 具体取值是多少？,raw,1,13.29,,7 7 7 7 7 7 2
+T5,边界,warmup_steps 具体取值是多少？,expanded,1,2766.66,"warmup_steps,warmup steps,warmup-step",7 7 7 7 7 7 2
+T6,边界,big models 在预测前平均了几个 checkpoints？,raw,1,15.57,,8 8 7 7 8 8 8
+T6,边界,big models 在预测前平均了几个 checkpoints？,expanded,1,2431.85,big models checkpoints averaging,8 8 7 7 8 8 8
+T7,边界,label smoothing 的系数取多少？,raw,1,12.01,,8
+T7,边界,label smoothing 的系数取多少？,expanded,1,2299.0,label smoothing coefficient,8
+T8,无依据,训练机器的购买发票总金额是多少？,raw,0,12.67,,
+T8,无依据,训练机器的购买发票总金额是多少？,expanded,0,2896.82,"purchase invoices, total amount, machine training",7 6 7 6 1 12 5
+B1,常规,分词词表的规模是多少？,raw,0,20.92,,
+B1,常规,分词词表的规模是多少？,expanded,0,2243.09,word-table-size,14 7 9 16 8 13 8
+B2,常规,预训练随机挑选多少比例的词元位置用于预测？,raw,0,19.89,,
+B2,常规,预训练随机挑选多少比例的词元位置用于预测？,expanded,3,3598.61,"pretraining,word-masking,masked-language-modeling,proportion,word-position,prediction",2 2 4 2 10 6 8
+B3,边界,被选中的位置有多大概率被替换为 [MASK]？,raw,0,23.92,,4 1 3 16 13 4 12
+B3,边界,被选中的位置有多大概率被替换为 [MASK]？,expanded,0,2737.77,probability_of_replacement_position_masked_token,7 4 5 4 4 12 4
+B4,边界,BooksCorpus 提供多少词？,raw,1,23.24,,5 14
+B4,边界,BooksCorpus 提供多少词？,expanded,1,2396.61,"BooksCorpus,size",5 14 8 14 6 9 3
+B5,常规,预训练时每个批次有多少条序列？,raw,0,24.52,,
+B5,常规,预训练时每个批次有多少条序列？,expanded,2,2584.73,"pretraining,batch-size,sequence-length",13 13 14 13 6 7 7
+B6,常规,学习率预热持续多少步？,raw,0,22.84,,
+B6,常规,学习率预热持续多少步？,expanded,1,2515.05,learning_rate_warmup_steps,13 14 6 7 13 7 6
+B7,边界,预训练用了多少个 steps，大约相当于多少 epochs？,raw,1,23.01,,13 4 16 14 6 7 7
+B7,边界,预训练用了多少个 steps，大约相当于多少 epochs？,expanded,1,2816.02,"pretraining-steps,epochs,training-steps",13 14 16 16 13 13 16
+B8,无依据,BERT 预训练数据中心消耗了多少升冷却水？,raw,0,22.51,,3 15 14 3 13 1 15
+B8,无依据,BERT 预训练数据中心消耗了多少升冷却水？,expanded,0,2542.7,BERT Pre-training Data Center Water Consumption,12 4 5 3 3 4 2
+R1,常规,集成模型在测试集上的前五错误率是多少？,raw,0,21.68,,
+R1,常规,集成模型在测试集上的前五错误率是多少？,expanded,2,3016.47,"integration model,test set,top-5 error rate",6 7 6 4 12 2 6
+R2,常规,捷径连接允许跳过多少层？,raw,0,29.73,,
+R2,常规,捷径连接允许跳过多少层？,expanded,0,4152.25,"捷径连接, 计算机视觉, 训练模型, 层次结构, 深度学习, 训练过程",
+R3,常规,全局平均池化之后的全连接层有多少个类别？,raw,0,24.19,,
+R3,常规,全局平均池化之后的全连接层有多少个类别？,expanded,2,2680.75,Global Average Pooling Fully Connected Layer Number of Classes,7 3 10 3 3 12 10
+R4,边界,SGD 的 mini-batch 是多大？,raw,1,23.76,,4 12 10 12 9 4 6
+R4,边界,SGD 的 mini-batch 是多大？,expanded,1,2536.32,SGD Mini-Batch Size,4 12 10 12 9 7 7
+R5,常规,权重衰减和动量分别取多少？,raw,0,32.36,,
+R5,常规,权重衰减和动量分别取多少？,expanded,1,2885.98,"weight_decay,momentum,hyperparameter,tuning,optimization",4 7 3 2 7 10 12
+R6,边界,CIFAR-10 训练集和测试集各有多少张图像？,raw,3,21.05,,8 7 7 8 1 1 6
+R6,边界,CIFAR-10 训练集和测试集各有多少张图像？,expanded,1,3010.12,"CIFAR-10,Dataset,ImageCount",7 8 7 8 2 1 1
+R7,边界,在 CIFAR-10 上第几次迭代终止训练？,raw,0,28.41,,8 7 7 8 1 1 6
+R7,边界,在 CIFAR-10 上第几次迭代终止训练？,expanded,3,2853.6,"CIFAR-10,training,iteration,termination",8 7 7 7 8 1 4
+R8,无依据,ResNet 在火星车相机上推理一帧耗时多少？,raw,0,23.41,,6 8 5 7 8 8 5
+R8,无依据,ResNet 在火星车相机上推理一帧耗时多少？,expanded,0,2816.81,"ResNet,Mars Rover Cameras,Inference Time",7 10 6 8 10 9 8

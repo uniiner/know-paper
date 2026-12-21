@@ -30,8 +30,21 @@ for line in (ROOT/'cases.psv').read_text('utf-8-sig').splitlines()[1:]:
         if not found:print('Missing',uid,flush=True)
     cases.append((uid,kind,q,pages,matches))
 if sys.argv[1]=='check':sys.exit()
+if sys.argv[1]=='verify':
+    saved=[json.loads(s) for s in (ROOT/'runs.jsonl').read_text('utf8').splitlines()]
+    assert len(saved)==len(cases)*2
+    for i,(uid,kind,q,pages,matches) in enumerate(cases):
+        for j,mode in enumerate(('raw','expanded')):
+            row=saved[2*i+j]
+            assert (row['id'],row['mode'],row['question'],row['kind'])==(uid,mode,q,kind)
+            terms=row['rewrite'].get('data',{}).get('terms','')
+            refs=tutor.retrieve(pages,q+' '+terms if terms else q)
+            assert row['candidates']==[[r['page'],hashlib.sha256(r['text'].encode()).hexdigest()] for r in refs],uid
+            assert row['rank']==next((k for k,r in enumerate(refs,1) if matches(r['page'],r['text'])),0),uid
+    print('Verified',len(saved),'rankings')
+    sys.exit()
 assert sys.argv[1]=='run'
-with (ROOT/'runs.jsonl').open('x',encoding='utf8') as f:
+with (ROOT/'rerun.jsonl').open('x',encoding='utf8') as f:
     for uid,kind,q,pages,matches in cases:
         for mode in ('raw','expanded'):
             start=time.perf_counter()
@@ -44,3 +57,4 @@ with (ROOT/'runs.jsonl').open('x',encoding='utf8') as f:
             row=dict(id=uid,kind=kind,question=q,mode=mode,rank=rank,ms=ms,rewrite=rewrite,candidates=candidates)
             print(json.dumps(row,ensure_ascii=False),file=f,flush=True)
         print(uid,flush=True)
+
