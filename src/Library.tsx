@@ -1,6 +1,6 @@
 import Report from './Report'
 import React,{useState,useEffect} from 'react'
-import {BookOpen,Upload,ArrowLeft,ExternalLink,FileText,X} from 'lucide-react'
+import {BookOpen,Upload,ArrowLeft,ExternalLink,X} from 'lucide-react'
 
 import {parts} from './Ideas'
 import {api} from './Mentor'
@@ -8,7 +8,25 @@ import {Star,Folder} from 'lucide-react'
 import Mentor from "./Mentor"
 import Study from './Study'
 
-type Paper={folder:string,tags:string,favorite:number,id:number,title:string,source:string,kind:string,units:number,overview:string,course:string}
+export type Paper={seconds:number,folder:string,tags:string,favorite:number,id:number,title:string,source:string,kind:string,units:number,overview:string,course:string}
+
+export function statusOf(owner:number,id:number){
+  const k='zhiyan:'+owner+':paper:'+id
+  const route=JSON.parse(localStorage.getItem(k+':route')||'{}')
+  const n=JSON.parse(localStorage.getItem(k)||'[]').length
+  const done=route.feedback?.hits?.length===3&&!route.deferred?.length
+  const passed=route.passed?.length||0
+  return {label:done?'待复习':n?'学习中':'待学习',note:done?'已完成总结':n<3?'基础摸底 · '+n+'/3':'已巩固 '+passed+'/3 章',percent:done?100:Math.round((n+passed)*100/7)}
+}
+
+export function Cover({paper}:{paper:Paper}){
+  const colors=['#0947ac','#067476','#6142b8','#a3512a','#215478']
+  return <span className="cover art" style={{backgroundColor:colors[(paper.id-1)%5]}}>
+    <svg viewBox="0 0 100 144" aria-hidden="true">
+      {Array.from({length:25},(_,i)=><path key={i} fill="none" stroke="#ffffff88" strokeWidth=".6" d={'M-10 '+(68+2*i)+' Q32 '+(5+i*5)+' 60 '+(84-2*i)+' T118 '+(23+i*3)}/>)}
+    </svg><b>{paper.kind}</b>
+  </span>
+}
 
 export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(id:number,quote:string)=>void,owner:number,initial:boolean,target:number,onActive:(id:number)=>void}){
   const [items,list]=useState<Paper[]>([])
@@ -53,7 +71,7 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
     try{
       const r=await fetch('/api/papers?'+params,{method:'POST',body:online?null:file})
       if(!r.ok)throw Error((await r.json()).detail)
-      await load();search('');select(undefined);show(false)
+      await load();search('');filterState('全部');favorite(false);folder('');tag('');select(undefined);show(false)
     }catch(e){warn((e as Error).message)}finally{wait(false)}
   }
   async function open(item:Paper){
@@ -63,6 +81,7 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
       read(await r.json());select(item);warn('')
     }catch(e){warn((e as Error).message)}
   }
+  const [state,filterState]=useState('全部')
   const [group,folder]=useState(''),[topic,tag]=useState(''),[fav,favorite]=useState(false)
   const [editing,edit]=useState<Paper>()
   async function label(p:Paper){
@@ -73,10 +92,10 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
   }
   const groups=[...new Set(items.map(p=>p.folder).filter(Boolean))]
   const tags=[...new Set(items.flatMap(p=>parts(p.tags)))]
-  const visible=items.filter(p=>(!group||p.folder===group)&&(!topic||parts(p.tags).includes(topic))&&(!fav||p.favorite)).filter(p=>(p.title+' '+p.source).toLowerCase().includes(query.trim().toLowerCase()))
+  const visible=items.filter(p=>state==="全部"||statusOf(owner,p.id).label===state).filter(p=>(!group||p.folder===group)&&(!topic||parts(p.tags).includes(topic))&&(!fav||p.favorite)).filter(p=>(p.title+' '+p.source).toLowerCase().includes(query.trim().toLowerCase()))
   if(selected&&report)return <Report owner={owner} paper={selected} pages={pages} back={()=>showReport(false)}/>
   if(selected)return <section className="py-6">
-    <div className="flex justify-between items-center text-blue-600 mb-6">
+    <div className="bar paperTools">
       <button onClick={()=>{select(undefined);load().catch(e=>warn(e.message))}}><ArrowLeft/>返回论文集</button>
       <button onClick={()=>showReport(true)}>学习成果报告</button>
       <button onMouseDown={e=>e.preventDefault()} onClick={()=>onIdea(selected.id,window.getSelection()?.toString().slice(0,2400)||'')}>记录 Idea</button>
@@ -85,14 +104,15 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
     <h2 className="break-all">{selected.title}</h2><p className="mt-2 break-all">{selected.kind} · {selected.source}</p>
     <Mentor id={selected.id}/>
     <Study kind={/attention|注意力|transformer/i.test(selected.title+pages[0])?'attention':/卷积|\bcnn\b|convolution/i.test(selected.title+pages[0])?'cnn':''} key={selected.id} id={selected.id} owner={owner}/>
+    <h2 className="mt-8">论文正文</h2>
     {pages.map((text,i)=><section id={"page"+(i+1)} className="mt-6 border-t border-slate-200 pt-5" key={i}>
       <small>{selected.kind==='DOCX'?'正文':'第 '+(i+1)+' 页'}</small>
-      <div className="my-4 whitespace-pre-wrap leading-8 break-words">{text||'本页未提取到文字，请查看原文。'}</div>
+      <div className="readText">{text||'本页未提取到文字，请查看原文。'}</div>
     </section>)}
   </section>
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3 my-6">
-      <b className="text-blue-600">全部论文 · {items.length}</b>
+      <div className="filters">{['全部','待学习','学习中','待复习'].map(t=><button key={t} className={t===state?'chosen':''} onClick={()=>filterState(t)}>{t} {items.filter(i=>t==='全部'||statusOf(owner,i.id).label===t).length}</button>)}</div>
       <input className="max-w-xs" type="search" placeholder="搜索标题、文件名或 arXiv 编号" value={query} onChange={e=>search(e.target.value)}/>
       <button className="primary" onClick={()=>{warn('');show(true)}}><Upload/>上传论文</button>
     </div>
@@ -118,11 +138,11 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
     </section>}
     <div className="grid lg:grid-cols-2 gap-4 mb-6">
       {visible.map(p=><section key={p.id} className="book"><button className="paper" onClick={()=>open(p)}>
-        <span className={'cover '+p.kind}><FileText/>{p.kind}</span>
-        <div className="min-w-0 flex-1"><small>{({queued:'排队中',running:'生成中',failed:'可重试',ready:p.course?'微课已就绪':'导读已就绪'})[p.course||p.overview]||'待学习'}</small>
+        <Cover paper={p}/>
+        <div className="min-w-0 flex-1"><small>{statusOf(owner,p.id).label}</small> <span className="text-xs text-slate-500">{({queued:'排队中',running:'生成中',failed:'可重试',ready:p.course?'微课已就绪':'导读已就绪'})[p.course||p.overview]||''}</span>
         <h3 className="text-lg font-semibold my-2 line-clamp-2 break-words">{p.title}</h3>
         <p className="truncate">{p.kind!=='DOCX'&&p.units+' 页 · '}{p.source}</p>
-        <div className="text-blue-600 text-sm mt-3">查看论文 →</div></div>
+        <div className="text-blue-600 text-sm mt-3">{statusOf(owner,p.id).note} →</div></div>
       </button>
       <div className="bar"><button className="link" onClick={()=>edit(p)}><Folder size={16}/>{p.folder||'分类与标签'}</button>
         <div className="row">{parts(p.tags).map((t,i)=><small key={i}>{t}</small>)}</div>

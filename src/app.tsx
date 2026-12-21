@@ -2,7 +2,7 @@ import Ideas from './Ideas'
 import Review from './Review'
 import React, {useEffect, useState} from "react"
 import {createRoot} from "react-dom/client"
-import Library from "./Library"
+import Library,{Cover,statusOf,Paper} from "./Library"
 import {ClipboardCheck,LibraryBig,Upload,BookOpen, Home, Lightbulb, Lock, Play, Pause, Sun, User, X, Check} from "lucide-react"
 
 type Space = {signedDays:string[],uid:number,name:string,ideas:string[],seconds:number,signed:number}
@@ -35,7 +35,7 @@ function App(){
   const [calendar,toggle]=useState(false)
   const active=visible&&!idle&&(running||reading>0)
   const [due,dueCount]=useState(0)
-  const [recent,resume]=useState<{id:number,title:string,seconds:number}[]>([])
+  const [recent,resume]=useState<Paper[]>([])
   useEffect(()=>{
     if(page==='home')request('papers').then(papers=>resume(papers.filter((p:any)=>p.seconds>0).slice(0,2))).catch(fail)
     if(page==='home')request('review').then(sets=>dueCount(sets.filter((p:any)=>p.lessons.some((q:any)=>q.today)).length)).catch(fail)
@@ -91,7 +91,7 @@ function App(){
         <button className="link" onClick={()=>view('review')}>今日待复习 · {due} 篇 →</button>
       </div>
       {calendar&&<div className="row my-3">{s.signedDays.length?s.signedDays.map(day=><small key={day}>{day}</small>):'还没有签到记录'}</div>}
-      <section className="hero">
+      <section className={active?"hero ticking":"hero"}>
         <svg viewBox="0 0 1000 200" preserveAspectRatio="none" className="wave">{Array.from({length:16},(_,i)=><path key={i} d={'M0 '+(50+6*i)+' C170 '+(300-24*i)+' 250 '+(-150+28*i)+' 500 105 S820 '+(240-18*i)+' 1000 '+(45+6*i)} fill="none" stroke="#d9eaff"/>)}</svg>
         <div className="dial"><svg viewBox="0 0 300 300" className="absolute inset-0 -rotate-90">
           <circle cx="150" cy="150" r="144" fill="white" stroke="#adc9ff" strokeWidth="6" strokeDasharray="1 14.08"/>
@@ -101,12 +101,14 @@ function App(){
         <span>今日学习</span><strong>{clock(Math.floor(seconds/60))}:{clock(seconds%60)}</strong><small>目标 30 分钟 · {Math.floor(percent)}%</small></div>
         <div className="flex gap-3 my-5"><button className="primary" onClick={()=>run(!running)}>{running?<><Pause/>暂停专注</>:<><Play/>开始专注</>}</button>
         <button className="primary" disabled={s.seconds<1800||!!s.signed} onClick={()=>act('sign')}>{s.signed?<><Check/>已签到</>:<>{s.seconds<1800&&<Lock/>}学习签到</>}</button></div>
-        <p>{idle?'计时已暂停，操作页面后继续':running?'离开当前标签页将暂停计时':s.signed?'今天已完成签到':s.seconds>=1800?'已完成今日目标':'累计学习 30 分钟即可签到'}</p>
+        <p>{idle?'计时已暂停，操作页面后继续':running?'离开当前标签页将暂停计时':s.signed?'今天已完成签到':seconds>=1800?'已完成今日目标':'再学习 '+Math.floor((1800-seconds)/60)+' 分 '+(1800-seconds)%60+' 秒即可签到'}</p>
       </section>
       {recent.length>0&&<section className="mb-6">
         <div className="bar"><h2>继续学习</h2><button className="link" onClick={()=>openPaper(0)}>查看全部 →</button></div>
-        <div className="grid md:grid-cols-2 gap-4 mt-4">{recent.map(r=><button key={r.id} className="ideaCard" onClick={()=>openPaper(r.id)}>
-          <h3 className="row"><BookOpen color="#066aff"/>{r.title}</h3><p>已学习 {Math.floor(r.seconds/60)} 分 {r.seconds%60} 秒</p>
+        <div className="grid md:grid-cols-2 gap-4 mt-4">{recent.map(r=><button key={r.id} className="paper resume" onClick={()=>openPaper(r.id)}>
+          <Cover paper={r}/><div className="flex-1 min-w-0"><h3 className="truncate font-semibold">{r.title}</h3>
+          <p className="mt-1">{statusOf(s.uid,r.id).note}　·　已学 {Math.floor(r.seconds/60)} 分 {r.seconds%60} 秒</p>
+          <progress aria-label="课程进度" max="100" value={statusOf(s.uid,r.id).percent}/></div>
         </button>)}</div>
       </section>}
       <div className="flex justify-between items-center border-t border-slate-200 pt-6"><h2>最近的 Idea</h2><button className="text-blue-600" onClick={()=>idea()}>记录灵感 →</button></div>
