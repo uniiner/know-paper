@@ -128,7 +128,7 @@ export default function Study({id,owner,kind,reading,compare,shortcuts}:{shortcu
       </>}
       {done&&<div className={learning?"grid gap-4":"hidden"}>
         <b>摸底完成 · 答对 {questions.filter((q,i)=>answers[i]===q.answer).length} / {questions.length} 题</b>
-        <Pathway details={deep?[null,<div className="lesson8"><b>方法实例 · AI 解读</b><p>{deep.example}</p>{deep.sources?.slice(0,2).map((s,i)=><p key={i}><a className="link" href={'#page'+s.page}>对照第 {s.page} 页　</a>{s.text}</p>)}</div>,<div className="lesson8"><b>验证范围 · AI 解读</b><p>{deep.limitation}</p><b>下一步可以怎样验证？</b><p>{deep.suggestion}</p></div>]:[]} id={id} storage={key+':route'} info={info!} questions={questions} answers={answers} visual={<><Demo steps={unit.steps}/>{kind&&<Visuals kind={kind}/>}</>}/>
+        <Pathway example={shortcuts.length===3} details={deep?[null,<div className="lesson8"><b>方法实例 · AI 解读</b><p>{deep.example}</p>{deep.sources?.slice(0,2).map((s,i)=><p key={i}><a className="link" href={'#page'+s.page}>对照第 {s.page} 页　</a>{s.text}</p>)}</div>,<div className="lesson8"><b>验证范围 · AI 解读</b><p>{deep.limitation}</p><b>下一步可以怎样验证？</b><p>{deep.suggestion}</p></div>]:[]} id={id} storage={key+':route'} info={info!} questions={questions} answers={answers} visual={<><Demo steps={unit.steps}/>{kind&&<Visuals kind={kind}/>}</>}/>
         <p>课程生成 · {course?.seconds} 秒 · {course?.tokens} tokens</p>
       </div>}
       <p>AI 根据论文选段生成，结论和答案请结合原文核实。</p>

@@ -331,6 +331,19 @@ def explain(pid:int,req:Request,data:Passage):
     return checked(tutor.explain,data.text,data.mode)
 
 
+class Thought(Prompt):
+    topic: int = Field(ge=0,le=2)
+
+
+@app.post("/api/papers/{pid}/coach")
+def coach(pid:int,req:Request,data:Thought):
+    with closing(connect()) as c:
+        pages=owned(c,req,pid)
+    if not data.text.strip():
+        raise HTTPException(400,"请先写下你的想法")
+    return checked(tutor.coach,pages,data.topic,data.text.strip())
+
+
 @app.post("/api/papers/{pid}/summary")
 def summary(pid:int, req:Request, prompt:Prompt):
     import re

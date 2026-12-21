@@ -205,3 +205,12 @@ button.answer:disabled:not(.right,.wrong){background:#fff;color:#496079}
 @media(min-width:1100px){.split8{grid-template-columns:minmax(0,1.4fr) minmax(370px,1fr)}}
 @media(max-width:1099px){.reader8{position:fixed;inset:auto 0 0;max-height:73dvh;border-radius:18px 18px 0 0;box-shadow:0 -8px 45px #132d5426;z-index:5}}
 @media(max-width:550px){.pathway nav button{padding:6px}.reader8>.bar{font-size:13px}.modes8{font-size:13px}.split8 .studyBox{padding:12px}}
+.gate9{padding:18px;border-radius:16px;background:linear-gradient(125deg,#edf5ff,#f5f9ff);border:1px solid #dae9ff;display:grid;gap:12px;color:#164683}
+.gate9 button{justify-self:start}
+.steps9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px}
+.steps9 span{border-top:4px solid #cfdef2;padding-top:6px;color:#536b89}
+.steps9 .now9{border-color:#1069ed;color:#0958c6;font-weight:600}
+.pathway textarea{min-height:96px}
+.pathway .outlineBtn{max-width:100%}
+.pathway summary{cursor:pointer}
+@media(max-width:550px){.gate9{padding:12px}.steps9{font-size:12px;gap:4px}}

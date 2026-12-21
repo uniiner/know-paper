@@ -153,6 +153,25 @@ class SpaceTest(unittest.TestCase):
             self.assertEqual(client.post(path,json=dict(page=1,mode="text",text="alpha")).status_code,404)
             self.assertEqual(model.call_count,3)
 
+    def test_coaching(self):
+        from contextlib import closing
+        with closing(connect()) as c:
+            pid=c.execute("INSERT INTO papers(uid,content) VALUES(0,?)",('["test source"]',)).lastrowid
+        client=TestClient(app,base_url="http://localhost")
+        path=f"/api/papers/{pid}/coach"
+        with patch("tutor.infer",return_value={"data":{"feedback":"说得具体","question":"怎样验证？"}}) as model:
+            self.assertEqual(client.post(path,json=dict(topic=1,text="计算权重")).json()["question"],"怎样验证？")
+            self.assertIn("计算权重",model.call_args.args[1])
+            self.assertIn("test source",model.call_args.args[1])
+            caution=client.post(path,json=dict(topic=2,text="一定越多越好")).json()
+            self.assertTrue(caution["caution"])
+            self.assertIn("反例",caution["feedback"])
+            self.assertEqual(client.post(path,json=dict(topic=3,text="abc")).status_code,422)
+            self.assertEqual(client.post(path,json=dict(topic=0,text="  ")).status_code,400)
+            client.post("/api/auth/register",json={"name":"coachtest","password":"test-pass"})
+            self.assertEqual(client.post(path,json=dict(topic=0,text="abc")).status_code,404)
+            self.assertEqual(model.call_count,2)
+
     def test_summary(self):
         import tutor
         from contextlib import closing
