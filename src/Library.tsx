@@ -7,6 +7,7 @@ import {api} from './Mentor'
 import {Star,Folder} from 'lucide-react'
 import Mentor from "./Mentor"
 import Study from './Study'
+import Reader,{locate,Position,readingLinks} from './Reader'
 
 export type Paper={seconds:number,folder:string,tags:string,favorite:number,id:number,title:string,source:string,kind:string,units:number,overview:string,course:string}
 
@@ -38,6 +39,13 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
   const [report,showReport]=useState(false)
   const [selected,select]=useState<Paper>()
   const [pages,read]=useState<string[]>([])
+  const [pos,position]=useState<Position>({page:1,index:0})
+  const [reading,toggle]=useState(false)
+  const storage='zhiyan:'+owner+':paper:'+selected?.id
+  function move(p:Position){
+    position(p);toggle(true)
+    localStorage.setItem(storage+':position',JSON.stringify(p))
+  }
   async function load(){
     const r=await fetch('/api/papers')
     if(!r.ok)throw Error('论文集加载失败，请刷新重试')
@@ -79,6 +87,9 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
       const r=await fetch('/api/papers/'+item.id)
       if(!r.ok)throw Error('无法读取论文，请刷新页面')
       read(await r.json());select(item);warn('')
+      const k='zhiyan:'+owner+':paper:'+item.id
+      position(JSON.parse(localStorage.getItem(k+':position')||'null')||{page:1,index:0})
+      toggle(false)
     }catch(e){warn((e as Error).message)}
   }
   const [state,filterState]=useState('全部')
@@ -102,8 +113,19 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
       <a className="flex gap-2"  href={'/api/papers/'+selected.id+'?original=true'} target="_blank" rel="noopener">{selected.kind==='DOCX'?'下载原文':'查看原文'}<ExternalLink size={18}/></a>
     </div>
     <h2 className="break-all">{selected.title}</h2><p className="mt-2 break-all">{selected.kind} · {selected.source}</p>
+    <div className={reading?'workspace8 split8':'workspace8'} onClick={e=>{
+      const a=(e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#page"]')
+      if(!a)return
+      e.preventDefault()
+      const n=Number(a.hash.slice(5))
+      if(pages[n-1]!=null)move(locate(pages,n,a.nextSibling?.textContent||''))
+    }}>
+    <div className="min-w-0">
     <Mentor id={selected.id}/>
-    <Study kind={/attention|注意力|transformer/i.test(selected.title+pages[0])?'attention':/卷积|\bcnn\b|convolution/i.test(selected.title+pages[0])?'cnn':''} key={selected.id} id={selected.id} owner={owner}/>
+    <Study shortcuts={readingLinks(pages).map(l=><button className="link" key={l.name} onClick={()=>move({...locate(pages,l.page,l.start),mode:l.mode})}>{l.name} · 第 {l.page} 页</button>)} reading={reading} compare={()=>reading?toggle(false):move(pos)} kind={/attention|注意力|transformer/i.test(selected.title+pages[0])?'attention':/卷积|\bcnn\b|convolution/i.test(selected.title+pages[0])?'cnn':''} key={selected.id} id={selected.id} owner={owner}/>
+    </div>
+    <div className={reading?"contents":"hidden"}><Reader key={selected.id} storage={storage} id={selected.id} pages={pages} pdf={selected.kind!=='DOCX'} pos={pos} move={move} close={()=>toggle(false)}/></div>
+    </div>
     <h2 className="mt-8">论文正文</h2>
     {pages.map((text,i)=><section id={"page"+(i+1)} className="mt-6 border-t border-slate-200 pt-5" key={i}>
       <small>{selected.kind==='DOCX'?'正文':'第 '+(i+1)+' 页'}</small>

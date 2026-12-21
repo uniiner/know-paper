@@ -11,6 +11,22 @@ export function weights(i:number){
   const exps=scores.map(n=>Math.exp(n))
   return exps.map(n=>n/exps.reduce((a,b)=>a+b,0))
 }
+function Calculation({i,w}:{i:number,w:number[]}){
+  const [x,y]=vectors[i]
+  const dots=vectors.map(([a,b])=>x*a+y*b)
+  const scores=dots.map(d=>d/Math.sqrt(2))
+  const sum=scores.reduce((s,n)=>s+Math.exp(n),0)
+  const result=[0,1].map(k=>w.reduce((s,n,j)=>s+n*vectors[j][k],0).toFixed(3))
+  const best=dots.indexOf(Math.max(...dots))
+  return <div className="lesson8">
+    <b>算一遍「{words[i]}」的注意力</b>
+    <p>① 点积衡量匹配程度。查询 [{x}, {y}] 与「{words[best]}」的键相乘，得到 {x} × ({vectors[best][0]}) + {y} × ({vectors[best][1]}) = {dots[best]}。四个得分为 [{dots.join('，')}]。</p>
+    <p>② 键有两个维度。除以 √2 得到 [{scores.map(d=>d.toFixed(2)).join('，')}]。缩放可以缓解点积过大时 softmax 权重过于集中的问题。</p>
+    <p>③ 对每个得分取指数，再除以总和。「{words[best]}」的权重约为 {Math.exp(scores[best]).toFixed(3)} ÷ {sum.toFixed(3)} ≈ {(100*w[best]).toFixed(1)}%。</p>
+    <p>④ 本例让值向量与键向量相同。将四个值向量按权重相加，输出为 [{result.join('，')}]。真实模型可以分别学习查询、键和值的投影。</p>
+    <details><summary>想一想：四个得分相等时会怎样？</summary>每项权重都是 25%，输出变成四个值向量的平均值。在这里是 [0.5, 0.5]。</details>
+  </div>
+}
 function cells(i:number){
   const start=Math.floor(i/3)*4+i%3
   return [start,start+1,start+4,start+5]
@@ -50,7 +66,8 @@ export default function Visuals({kind}:{kind:string}){
         </g>)}
       </svg>
       <div className="flex flex-wrap gap-2 items-center">切换查询词 {words.map((t,j)=><button key={t} className={i===j?'active':''} onClick={()=>jump(j)}>{t}</button>)}</div>
-      <p className="mt-3">查询向量和键向量依次为 [2, 0]、[0, 1]、[1, 0]、[−1, 1]。用当前查询向量与各键做点积，除以 √2 后用 softmax 归一化。线越粗，权重越大。</p>
+      <p>按图中顺序，向量为 [2, 0]、[0, 1]、[1, 0]、[−1, 1]。线越粗，权重越大。</p>
+      <Calculation i={i} w={w}/>
     </div>:<>
       <div className="flex flex-wrap gap-2">{['对角差分','均值','横向差分'].map((t,j)=><button className={j===k?'active':''} key={t} onClick={()=>{kernel(j);jump(0)}}>{t}</button>)}</div>
       <div className="flex items-center justify-around gap-3 flex-wrap">
@@ -60,7 +77,7 @@ export default function Visuals({kind}:{kind:string}){
         <div>输出 3 × 3<div className="matrix outputGrid">{Array.from({length:9},(_,j)=><button key={j} aria-label={'输出格 '+(j+1)} className={i===j?'active':''} onClick={()=>jump(j)}>{j<=i?convolution(j,k):'·'}</button>)}</div></div>
       </div>
       <b className="text-blue-700">{cells(i).map((pos,j)=>pixels[pos]+' × '+(kernels[k][j]<0?'('+kernels[k][j]+')':kernels[k][j])).join(' + ')} = {convolution(i,k)}</b>
-      <p>步长 1，无填充。按 CNN 常用的互相关计算，将窗口与卷积核逐项相乘再求和。点击任意输出格可定位窗口。</p>
+      <p>步长 1，无填充。按 CNN 常用的互相关计算，将窗口与卷积核逐项相乘再求和。点击任意输出格可定位窗口。输出边长为 (4 − 2) ÷ 1 + 1 = 3。{k===1?"均值核把四个像素各取四分之一，可以平滑局部波动。":"差分核计算两个位置的差。如果局部像素都相同，输出就是零。"}</p>
     </>}
     <div className="controls">
       <button aria-label="上一步演示" disabled={!i} onClick={()=>jump(i-1)}><SkipBack/></button>

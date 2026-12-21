@@ -30,7 +30,7 @@ function Demo({steps}:{steps:string[]}){
   </section>
 }
 
-export default function Study({id,owner,kind}:{id:number,owner:number,kind:string}){
+export default function Study({id,owner,kind,reading,compare,shortcuts}:{shortcuts:React.ReactNode[],reading:boolean,compare:()=>void,id:number,owner:number,kind:string}){
   const path='/api/papers/'+id+'/study'
   const key='zhiyan:'+owner+':paper:'+id
   const [answers,save]=useState<number[]>(()=>JSON.parse(localStorage.getItem(key)||'[]'))
@@ -38,7 +38,11 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
   const [error,warn]=useState('')
   const [busy,wait]=useState(false)
   const [refresh,reload]=useState(0)
-  const [learning,enter]=useState(false)
+  const [learning,showLesson]=useState(()=>localStorage.getItem(key+':view')==='lesson')
+  function enter(value:boolean){
+    localStorage.setItem(key+':view',value?'lesson':'overview')
+    showLesson(value)
+  }
   const {overview,course}=state
   useEffect(()=>{
     let stale=false, timer:number
@@ -80,11 +84,17 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
   const done=unit&&!current
   return <section className="mt-6">
     {error&&<button role="alert" onClick={()=>reload(v=>v+1)}>{error} 点击重试</button>}
+    <div className="switch8">
+      <button aria-pressed={!learning} onClick={()=>enter(false)}>论文导读</button>
+      {unit&&<button aria-pressed={learning} onClick={()=>enter(true)}>{done?'我的微课':answers.length?'继续摸底':'进入摸底'}</button>}
+      <button aria-pressed={reading} onClick={compare}>{reading?'收起对照':'对照原文'}</button>
+    </div>
+    {!!shortcuts.length&&<div className="row mb-4 text-sm"><b>重点精讲</b>{shortcuts}</div>}
     <div className="studyBox">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h2><Sparkles color="#066aff"/>{learning?'论文学习':'AI 论文导读'}</h2>
         {info&&<p>{overview?.model} · {overview?.seconds} 秒 · {overview?.tokens} tokens</p>}
-        {learning&&<button className="text-blue-600" onClick={()=>enter(false)}>返回导读</button>}
+
       </div>
       {!info&&status('overview',overview)}
       {info&&!learning&&<>
@@ -93,7 +103,6 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
         <div><b>核心创新点　</b>{info.innovation}</div>
         <details><summary className="text-blue-700 cursor-pointer">核对模型参考的原文片段</summary>
           {state.source?.map((b,i)=><p key={i} className="my-3"><a className="text-blue-600" href={'#page'+b.page}>原文 · {b.page}　</a>{b.text}</p>)}</details>
-        {unit&&<button className="primary" onClick={()=>enter(true)}>{done?'查看微课':answers.length?'继续摸底':'进入摸底'}</button>}
       </>}
       {info&&status('course',course)}
       {unit&&!learning&&<div className="deep">
@@ -117,11 +126,11 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
           const next=[...answers,i];localStorage.setItem(key,JSON.stringify(next));save(next)
         }}>{'ABCD'[i]}　{opt}</button>)}
       </>}
-      {learning&&done&&<>
+      {done&&<div className={learning?"grid gap-4":"hidden"}>
         <b>摸底完成 · 答对 {questions.filter((q,i)=>answers[i]===q.answer).length} / {questions.length} 题</b>
-        <Pathway id={id} storage={key+':route'} info={info!} questions={questions} answers={answers} visual={<><Demo steps={unit.steps}/>{kind&&<Visuals kind={kind}/>}</>}/>
+        <Pathway details={deep?[null,<div className="lesson8"><b>方法实例 · AI 解读</b><p>{deep.example}</p>{deep.sources?.slice(0,2).map((s,i)=><p key={i}><a className="link" href={'#page'+s.page}>对照第 {s.page} 页　</a>{s.text}</p>)}</div>,<div className="lesson8"><b>验证范围 · AI 解读</b><p>{deep.limitation}</p><b>下一步可以怎样验证？</b><p>{deep.suggestion}</p></div>]:[]} id={id} storage={key+':route'} info={info!} questions={questions} answers={answers} visual={<><Demo steps={unit.steps}/>{kind&&<Visuals kind={kind}/>}</>}/>
         <p>课程生成 · {course?.seconds} 秒 · {course?.tokens} tokens</p>
-      </>}
+      </div>}
       <p>AI 根据论文选段生成，结论和答案请结合原文核实。</p>
     </div>
   </section>

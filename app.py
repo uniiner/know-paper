@@ -315,6 +315,22 @@ def chat(pid:int,req:Request,prompt:Prompt):
         c.execute("INSERT INTO chats VALUES(?,?)",(pid,json.dumps(item,ensure_ascii=False)))
         return item
 
+class Passage(BaseModel):
+    page: int = Field(ge=1)
+    text: str = Field(min_length=1,max_length=1800)
+    mode: str
+
+
+@app.post("/api/papers/{pid}/explain")
+def explain(pid:int,req:Request,data:Passage):
+    with closing(connect()) as c:
+        pages=owned(c,req,pid)
+    if (data.mode not in tutor.reading_tasks or data.page>len(pages)
+        or not data.text.strip() or data.text not in pages[data.page-1]):
+        raise HTTPException(400,"请重新选择当前论文中的原文段落")
+    return checked(tutor.explain,data.text,data.mode)
+
+
 @app.post("/api/papers/{pid}/summary")
 def summary(pid:int, req:Request, prompt:Prompt):
     import re

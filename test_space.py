@@ -138,6 +138,21 @@ class SpaceTest(unittest.TestCase):
         self.assertEqual(client.get(base).status_code,404)
         self.assertEqual(client.post(base,json={'text':'test'}).status_code,404)
 
+    def test_passage(self):
+        from contextlib import closing
+        with closing(connect()) as c:
+            pid=c.execute("INSERT INTO papers(uid,content) VALUES(0,?)",('["alpha","beta"]',)).lastrowid
+        client=TestClient(app,base_url="http://localhost")
+        path=f"/api/papers/{pid}/explain"
+        with patch("tutor.infer",return_value={"data":{"meaning":"ok"}}) as model:
+            for mode in ("text","math","experiment"):
+                self.assertEqual(client.post(path,json=dict(page=1,mode=mode,text="alpha")).status_code,200)
+            for page,mode in [(2,"math"),(3,"text"),(1,"unknown")]:
+                self.assertEqual(client.post(path,json=dict(page=page,mode=mode,text="alpha")).status_code,400)
+            client.post("/api/auth/register",json={"name":"readtest","password":"test-pass"})
+            self.assertEqual(client.post(path,json=dict(page=1,mode="text",text="alpha")).status_code,404)
+            self.assertEqual(model.call_count,3)
+
     def test_summary(self):
         import tutor
         from contextlib import closing

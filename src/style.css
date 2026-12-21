@@ -181,3 +181,27 @@ button.answer:disabled:not(.right,.wrong){background:#fff;color:#496079}
 .sourceLine{font-size:14px;line-height:1.65;padding:10px 14px;background:#fff;border-left:3px solid #7eaaff}
 .quizGrid h2{white-space:pre-line;font-size:19px;overflow-wrap:anywhere}
 @media print{.report .entry:nth-last-child(5){break-inside:avoid}}
+
+.workspace8{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);align-items:start}
+.switch8,.modes8{display:flex;gap:4px;background:#eef4fc;border-radius:13px;padding:5px;font-size:14px}
+.switch8{position:sticky;top:8px;z-index:1;margin-bottom:12px;box-shadow:0 3px 12px #17335c10}
+.switch8 button,.modes8 button{flex:1;padding:9px 2px;border-radius:10px;color:#48627e}
+.switch8 [aria-pressed=true],.modes8 [aria-pressed=true]{color:#075ce4;background:white;box-shadow:0 2px 6px #14365912}
+.reader8{position:sticky;top:12px;display:flex;flex-direction:column;margin-top:24px;border:1px solid #cee0f5;border-radius:18px;background:white;max-height:calc(100dvh - 32px);font-size:15px;overflow:hidden}
+.reader8>.bar{padding:14px 16px;border-bottom:1px solid #e2ebf5;gap:8px}
+.reader8 select{background:#eef5ff;color:#1659b9;padding:6px;border-radius:7px;max-width:110px}
+.readerScroll{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow:auto;overscroll-behavior:contain;line-height:1.75;overflow-wrap:anywhere}
+.readerScroll iframe{height:55vh;width:100%}
+.readerScroll .bar,.readerScroll b,.lesson8 b,.lesson8 summary{color:#0c56bd}
+.excerpt8{font:17px/1.65 Georgia,serif;white-space:normal;border-left:3px solid #93b9ee;padding-left:14px}
+.lesson8{background:#f4f8ff;padding:16px;border-radius:14px;display:grid;gap:8px;line-height:1.8}
+.lesson8 summary{cursor:pointer}
+.pathway nav button{display:grid;justify-content:start;text-align:left;padding:10px 12px;border-radius:10px}
+.pathway nav button:hover{background:#eff5ff}
+.pathway nav span{font-size:12px;font-weight:400}
+.split8 .pathway{grid-template-columns:minmax(0,1fr)}
+.split8 .pathway nav{flex-direction:row;flex-wrap:wrap;gap:4px;font-size:14px}
+.split8 .studyBox .lg\:grid-cols-3,.split8 .steps{display:flex;flex-direction:column}
+@media(min-width:1100px){.split8{grid-template-columns:minmax(0,1.4fr) minmax(370px,1fr)}}
+@media(max-width:1099px){.reader8{position:fixed;inset:auto 0 0;max-height:73dvh;border-radius:18px 18px 0 0;box-shadow:0 -8px 45px #132d5426;z-index:5}}
+@media(max-width:550px){.pathway nav button{padding:6px}.reader8>.bar{font-size:13px}.modes8{font-size:13px}.split8 .studyBox{padding:12px}}

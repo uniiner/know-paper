@@ -8,7 +8,7 @@ const keys=['problem','method','result']
 const topics=['研究问题','核心方法','主要结论']
 const all=[0,1,2]
 
-export default function Pathway({id,storage,info,questions,answers,visual}:{id:number,storage:string,info:Record<string,string>,questions:Question[],answers:number[],visual:React.ReactNode}){
+export default function Pathway({id,storage,info,questions,answers,visual,details}:{details:React.ReactNode[],id:number,storage:string,info:Record<string,string>,questions:Question[],answers:number[],visual:React.ReactNode}){
   const weak=all.filter(i=>questions[i].answer!==answers[i])
   const recommended=weak.length?weak:[1]
   const [p,set]=useState<Progress>(()=>JSON.parse(localStorage.getItem(storage)||'null')||{route:recommended,passed:[],deferred:[],index:0,summary:'',phase:'choose'})
@@ -29,10 +29,17 @@ export default function Pathway({id,storage,info,questions,answers,visual}:{id:n
   }
   function advance(skip:boolean){
     const i=p.route[p.index]
-    const end=p.index+1>=p.route.length
-    update({results:skip?p.results:record(true),index:p.index+1,phase:end?'summary':'lesson',
+    const pending=p.route.findIndex(n=>n!==i&&!p.passed.includes(n)&&!p.deferred.includes(n))
+    const next=p.index+1<p.route.length?p.index+1:pending
+    const end=next<0
+    update({results:skip?p.results:record(true),index:end?p.route.length:next,phase:end?'summary':'lesson',
       passed:skip?p.passed:[...new Set([...p.passed,i])],
       deferred:skip?[...new Set([...p.deferred,i])]:p.deferred.filter(x=>x!==i)})
+    mark(false);tries(0)
+  }
+  function jump(n:number){
+    const route=p.route.includes(n)?p.route:[...p.route,n]
+    update({route,index:route.indexOf(n),phase:'lesson'})
     mark(false);tries(0)
   }
   const missed=all.filter(i=>p.feedback&&!p.feedback.hits.includes(keys[i]))
@@ -41,7 +48,7 @@ export default function Pathway({id,storage,info,questions,answers,visual}:{id:n
   const order=all.map(k=>(k+i*2+attempts+1)%3)
   return <div className="pathway">
     <nav><b>学习路线</b>
-      {all.map(n=><div key={n} className={focus&&i===n?'active':''}>{topics[n]}<p>{p.deferred.includes(n)?'待巩固':p.passed.includes(n)?'已巩固':weak.includes(n)?'建议补学':'摸底答对'}</p></div>)}
+      {all.map(n=><button disabled={busy} onClick={()=>jump(n)} key={n} className={(focus||p.phase==='check')&&i===n?'active':''}>{topics[n]}<span>{p.deferred.includes(n)?'待巩固':p.passed.includes(n)?'已巩固':weak.includes(n)?'建议补学':'摸底答对'}</span></button>)}
       <div className={p.phase==='summary'?'active':''}>一句话总结</div>
       {p.phase!=='choose'&&<button className="text-blue-700" disabled={busy} onClick={()=>update({phase:'choose'})}>调整路线</button>}
     </nav>
@@ -61,14 +68,20 @@ export default function Pathway({id,storage,info,questions,answers,visual}:{id:n
       <small className="justify-self-start">第 {p.index+1} / {p.route.length} 阶段</small>
       <h3>{topics[i]}</h3>
       <div>{questions[i].explanation}</div>
+      <div className="lesson8">
+        <b>{['旧方法的哪一步构成瓶颈？','从输入到输出，哪一步改变了信息？','换一个对照组，结论还成立吗？'][i]}</b>
+        <p>{['先在引言中找出已有方法、使用场景和限制。试着说出如果保留原方法，问题为什么还会存在，再对照作者提出的新操作。','沿着下方演示，先预测处理后的输出。再去方法段找一处作者解释设计动机的句子，想一想去掉这个操作会影响什么。','打开原文结果段，核对数据集、指标方向和基线是否一致。如果同时改变了两个变量，单次比较无法分辨各自的贡献。'][i]}</p>
+        <p><b>{['作者的应对方法','要解决的问题','对应的研究问题'][i]}　</b>{i===0?info.method:info.problem}</p>
+      </div>
       {i===1&&visual}
+      {details[i]}
       {p.phase==='lesson'&&<div className="flex gap-3 flex-wrap">
         <button className="primary" onClick={()=>update({phase:'check'})}>阶段巩固</button>
         <button className="text-blue-600" onClick={()=>advance(true)}>暂存到待巩固</button>
       </div>}
     </>}
     {p.phase==='check'&&<>
-      <h3>阶段巩固 · {topics[i]}</h3>
+      <div className="bar"><h3>阶段巩固 · {topics[i]}</h3><button className="link" onClick={()=>jump(i)}>回看讲解</button></div>
       {!wrong?<><b>{attempts%2?'下面这段话在论文中起什么作用？':'哪一项最符合论文的'+topics[i]+'？'}</b>
       {attempts%2!==0&&<div>{info[keys[i]]}</div>}
       {order.map(n=><button key={n} className="outlineBtn text-left justify-start!" onClick={()=>{
