@@ -171,30 +171,25 @@ def ask(pages, question, history):
     quote=' '.join(reply['quote'].strip(' "“”').split())
     if re.search('没有提到|未提及|没有提及|未找到|没有找到|没有明确|无法确定|没有提供',reply['answer']):
         return missing
-    numbers = set(re.findall(r'[a-z]*\d+(?:\.\d+)?',reply['answer'].lower()))
-    if numbers:
-        clues=set(tokens(query)) | set(tokens(reply['answer']))
-        lines=[]
-        for b in refs:
-            for line in re.split(r'(?<=[.!?。！？])\s+',b['text']):
-                words = set(tokens(line))
-                shared = (words & clues)-numbers
-                if numbers <= set(re.findall(r'[a-z]*\d+(?:\.\d+)?',line.lower())) and shared:
-                    lines.append((len(shared),dict(page=b['page'],text=line)))
-        if not lines or not quote:
-            return missing
-        return dict(answer=reply['answer'],refs=[max(lines,key=lambda pair:pair[0])[1]])
+    label=re.match(r'^\[(\d+)\]\s*',quote)
+    if label:
+        index=int(label[1])-1
+        if 0<=index<len(refs):
+            refs=[refs[index]]
+            quote=quote[label.end():]
+    # Bind all numeric claims to the quoted span, including units expressed as %.
+    def normalize(s):
+        return ' '.join(unicodedata.normalize('NFKC',s).lower().split())
+    def numbers(s):
+        return set(re.findall(r'\d+(?:\.\d+)?%?', re.sub(r'\s+%', '%',normalize(s))))
+    if not numbers(reply['answer']) <= numbers(quote):
+        return missing
     for b in refs:
         if len(quote)>=6 and quote in b['text']:
             return dict(answer=reply['answer'],refs=[dict(page=b['page'],text=quote)])
-    # Resolve punctuation and whitespace differences against actual source sentences.
-    def normalized(s):
-        return ''.join(re.findall(r'\w',s.lower()))
-    if len(normalized(quote))>=10:
-        for b in refs:
-            for line in re.split(r'(?<=[.!?。！？])\s+',b['text']):
-                if normalized(quote) in normalized(line):
-                    return dict(answer=reply['answer'],refs=[dict(page=b['page'],text=line)])
+        needle=normalize(quote).strip(' .。')
+        if len(needle)>=10 and needle in normalize(b['text']) and numbers(quote)<=numbers(b['text']):
+            return dict(answer=reply['answer'],refs=[b])
     return missing
 
 class Review(BaseModel):
@@ -220,4 +215,5 @@ def evaluate(pages, sentence):
             used.add(phrase)
             hits.append(key)
     return dict(hits=hits,feedback=data['feedback'],sentence=sentence)
+
 
