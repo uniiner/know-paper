@@ -52,16 +52,12 @@ form{display:grid;gap:17px;padding:30px;position:relative;width:min(425px,94vw)}
 .steps .current:after{content:"";position:absolute;bottom:0;left:5%;height:4px;background:#71cdff;border-radius:2px;animation:progress 2.5s linear forwards}
 @keyframes progress{from{width:0}to{width:90%}}
 @media(max-width:720px){.steps{flex-direction:column}.studyBox{padding:14px}}
-.mentorToggle{position:fixed;right:4vw;bottom:24px;z-index:2;box-shadow:0 6px 28px #0959be2b}
-.mentor{position:fixed;right:3vw;bottom:86px;display:flex;flex-direction:column;gap:12px;width:min(410px,94vw);height:min(640px,78vh);padding:22px;border:1px solid #c9ddf5;border-radius:22px;background:white;box-shadow:0 20px 80px #192b5030;z-index:3;line-height:1.7;overflow-wrap:anywhere}
+.mentor{position:sticky;top:12px;min-width:0;display:flex;flex-direction:column;gap:12px;margin-top:24px;height:min(720px,calc(100dvh - 40px));padding:18px;border:1px solid #c9ddf5;border-radius:22px;background:white;box-shadow:0 5px 24px #17335c0a;z-index:3;line-height:1.7;overflow-wrap:anywhere}
 .mentor form{position:static;width:auto;padding:0;display:flex;gap:0;overflow:hidden}
 .mentor input{border:none;min-width:0}
 .mentor form button{padding:0 16px}
-.pathway{display:grid;grid-template-columns:165px minmax(0,1fr);gap:24px;border-top:1px solid #e5edf8;padding-top:20px}
-.pathway nav{display:flex;flex-direction:column;gap:9px}
-.pathway nav div{padding:9px 12px;border-radius:12px}
+.pathway{display:grid;grid-template-columns:183px minmax(0,1fr);gap:22px;border-top:1px solid #e5edf8;padding-top:20px}
 .pathway h3{font-size:19px;font-weight:650}
-@media(max-width:800px){.pathway{grid-template-columns:1fr}.pathway nav{flex-direction:row;flex-wrap:wrap;font-size:13px}}
 .lab{padding:18px;border-radius:16px;border:1px solid #dce7fa;display:grid;gap:15px;min-width:0}
 .lab button,.lab select{border-radius:9px;padding:5px 10px;font-size:14px;color:#1459be}
 .lab button:hover{background:#eaf3ff}
@@ -75,8 +71,7 @@ form{display:grid;gap:17px;padding:30px;position:relative;width:min(425px,94vw)}
 .outputGrid{grid-template-columns:repeat(3,42px)}
 .inputGrid i{position:absolute;top:0;left:0;width:84px;height:84px;background:#066aff14;border:2px solid #066aff;border-radius:6px;transition:transform .4s}
 @media(prefers-reduced-motion:reduce){.inputGrid i,.lab svg path{transition:none}}
-@media(min-width:721px){.mentorToggle{right:auto;left:30px;bottom:28px;width:145px}}
-@media(max-width:720px){.lab{scroll-margin-bottom:90px}.mentorToggle{padding:8px 12px;bottom:10px}}
+@media(max-width:720px){.lab{scroll-margin-bottom:90px}}
 .stack{display:grid;gap:18px;align-content:start;margin:24px 0}
 .bar,.row,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bar{justify-content:space-between}
@@ -196,15 +191,10 @@ button.answer:disabled:not(.right,.wrong){background:#fff;color:#496079}
 .excerpt8{font:17px/1.65 Georgia,serif;white-space:normal;border-left:3px solid #93b9ee;padding-left:14px}
 .lesson8{background:#f4f8ff;padding:16px;border-radius:14px;display:grid;gap:8px;line-height:1.8}
 .lesson8 summary{cursor:pointer}
-.pathway nav button{display:grid;justify-content:start;text-align:left;padding:10px 12px;border-radius:10px}
-.pathway nav button:hover{background:#eff5ff}
-.pathway nav span{font-size:12px;font-weight:400}
-.split8 .pathway{grid-template-columns:minmax(0,1fr)}
-.split8 .pathway nav{flex-direction:row;flex-wrap:wrap;gap:4px;font-size:14px}
 .split8 .studyBox .lg\:grid-cols-3,.split8 .steps{display:flex;flex-direction:column}
 @media(min-width:1100px){.split8{grid-template-columns:minmax(0,1.4fr) minmax(370px,1fr)}}
 @media(max-width:1099px){.reader8{position:fixed;inset:auto 0 0;max-height:73dvh;border-radius:18px 18px 0 0;box-shadow:0 -8px 45px #132d5426;z-index:5}}
-@media(max-width:550px){.pathway nav button{padding:6px}.reader8>.bar{font-size:13px}.modes8{font-size:13px}.split8 .studyBox{padding:12px}}
+@media(max-width:550px){.reader8>.bar{font-size:13px}.modes8{font-size:13px}.split8 .studyBox{padding:12px}}
 .gate9{padding:18px;border-radius:16px;background:linear-gradient(125deg,#edf5ff,#f5f9ff);border:1px solid #dae9ff;display:grid;gap:12px;color:#164683}
 .gate9 button{justify-self:start}
 .steps9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px}
@@ -214,3 +204,52 @@ button.answer:disabled:not(.right,.wrong){background:#fff;color:#496079}
 .pathway .outlineBtn{max-width:100%}
 .pathway summary{cursor:pointer}
 @media(max-width:550px){.gate9{padding:12px}.steps9{font-size:12px;gap:4px}}
+
+.mentor form,.mentor .suggest10{flex:none}
+.mentor input{flex:1;min-width:0}
+.mentor h2{font-size:18px}
+.mentor .suggest10{border:1px solid #dbe8ff;background:#f5f9ff;border-radius:12px;text-align:left;padding:9px 13px;font-size:14px;color:#165aba;justify-content:start}
+.tree10{position:sticky;top:84px;align-self:start;max-height:calc(100dvh - 102px);overflow:auto;font-size:14px;padding-right:12px;border-right:1px solid #e3ecfa}
+.tree10 button{width:100%;justify-content:start;text-align:left;color:#3e5576;border-radius:9px;padding:6px 9px}
+.tree10 .treeHeader,.treeTitle10{font-size:16px;font-weight:700;color:#122f5d}
+.treeTitle10{display:flex;align-items:center;gap:10px;padding:6px 9px}
+.tree10 .treeHeader{display:none}
+.labOnly10>*:not(.lab){display:none}
+.pathway .lab{scroll-margin-top:84px}
+.tree10 .treeHeader svg{color:#1764dc}
+.tree10 .treeHeader svg:last-child{display:none}
+.tree10 button:disabled{background:transparent;color:#778aa6}
+.tree10 button:hover:enabled,.branches10 .current10>button,.tree10 .selected10{background:#eaf3ff;color:#075bce}
+.branches10 section{margin-top:6px}
+.branches10 section>button{display:grid;grid-template-columns:18px 1fr;gap:0 6px;align-items:center}
+.branches10 section>button span{grid-column:2;font-size:12px;font-weight:400}
+.branches10 section>div{margin:2px 0 2px 18px;border-left:1px solid #c6d9f2;padding-left:13px}
+.branches10 section>div button{font-size:13px;position:relative;padding:4px 8px}
+.branches10 section>div button:before{content:'';width:12px;height:1px;background:#c6d9f2;position:absolute;left:-13px}
+.tree10 .adjust10{color:#115ad8;margin-top:8px}
+@media screen and (min-width:1100px){
+ .layout:has(.workspace8){display:block}
+ .layout:has(.workspace8) aside{position:static;display:flex;align-items:center;height:auto;padding:9px 3vw;gap:14px;border:0;border-bottom:1px solid #e1ebfb;background:#f7faff}
+ .layout:has(.workspace8) aside button{width:auto;margin:0;padding:9px 16px;gap:8px}
+ .layout:has(.workspace8) h1{margin:0 26px 0 0;font-size:22px}
+ main:has(.workspace8){padding-inline:3vw}
+ main:has(.workspace8) header{padding:10px 0;min-height:54px;justify-content:flex-end;border:0}
+ main:has(.workspace8) header h2{display:none}
+ main:has(.workspace8)>p.mt-3{margin-top:-40px;max-width:50%}
+ .split8{grid-template-columns:minmax(0,1fr) clamp(340px,29vw,420px)}
+ .workspace8 .studyBox{padding:18px}
+ .workspace8 .studyBox:has(.pathway)>.grid{min-width:0}
+}
+@media(max-width:1099px){
+ .mentor{position:fixed;inset:auto 0 0;margin:0;height:min(76dvh,660px);border-radius:18px 18px 0 0;box-shadow:0 -8px 45px #132d5426}
+}
+@media(max-width:960px){
+ .pathway{grid-template-columns:minmax(0,1fr);gap:12px}
+ .tree10{position:static;border:1px solid #deebfc;border-radius:12px;padding:4px;max-height:none}
+ .tree10 .treeHeader{display:flex}.treeTitle10{display:none}
+ .tree10 .treeHeader svg:last-child{display:block;margin-left:auto}
+ .tree10:not(.expanded10) .branches10{display:none}
+ .tree10.expanded10 .treeHeader svg:last-child{transform:rotate(180deg)}
+ .tree10 .adjust10{margin:0;font-size:13px}
+ .switch8 button{font-size:13px;white-space:nowrap}
+}

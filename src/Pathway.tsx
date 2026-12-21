@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {GitBranch,LockKeyhole,CheckCircle2,CircleDot,ChevronDown} from 'lucide-react'
 import {api} from './Mentor'
 
 type Feedback={sentence:string,hits:string[],feedback:string}
@@ -7,7 +8,14 @@ type Progress={cleared?:number[],guided?:boolean,dialogues?:Record<number,Dialog
 type Question={explanation:string,concept:string,answer:number}
 const keys=['problem','method','result']
 const topics=['研究问题','核心方法','主要结论']
+const concepts=[['原有瓶颈','研究动机'],['输入与处理','方法推演'],['实验依据','适用范围']]
+const sample=[['序列依赖','并行训练'],['多头注意力','权重计算'],['对照实验','结论边界']]
 const all=[0,1,2]
+const sampleNotes=[
+  ['循环模型在位置 t 需要先得到位置 t−1 的隐藏状态。即使输入词都已经知道，仍有一条不能直接并行的计算链。','自注意力可以同时计算不同位置的相关性。训练时，解码器还要用掩码遮住未来的词。生成时，模型仍需逐词生成。'],
+  ['不同的头分别对输入做投影，得到各自的查询、键和值。每个头独立加权，然后拼接输出。这里 8 个头各有 64 维，拼接得到 512 维。','切换查询词，观察点积、归一化权重和输出向量如何一起变化。'],
+  ['表 3 的 A 组保持计算量相近，同时改变头数和键值维度。单头比最佳设置低 0.9 BLEU，头数过多时质量也会下降。','这组实验同时改变了两个变量。要区分头数和每头维度的影响，可以固定其中一项，改变另一项，并同时报告计算开销。']
+]
 const attentionChecks=[
   {q:'循环模型按顺序计算隐藏状态。即使有更多计算单元，哪个限制仍然存在？',choices:['当前状态依赖上一步结果','输入必须是固定长度','每个词都要单独训练一个模型'],hint:'想一想，计算第三个位置时，第二个位置的结果准备好了吗？'},
   {q:'若某个查询与四个键的点积完全相同，经过缩放和 softmax 后，输出是什么？',choices:['四个值向量的平均值','只保留第一个值向量','四个值向量直接相加'],hint:'四个分数相同，且归一化后的权重之和为 1。'},
@@ -24,7 +32,7 @@ const followUps=[
   '除了方法本身，还有什么因素可能造成这个差异？你会如何控制它？'
 ]
 
-export default function Pathway({id,storage,info,questions,answers,visual,details,example}:{example:boolean,details:React.ReactNode[],id:number,storage:string,info:Record<string,string>,questions:Question[],answers:number[],visual:React.ReactNode}){
+export default function Pathway({id,storage,info,questions,answers,visual,details,example,onChapter}:{onChapter:(n:number)=>void,example:boolean,details:React.ReactNode[],id:number,storage:string,info:Record<string,string>,questions:Question[],answers:number[],visual:React.ReactNode}){
   const weak=all.filter(i=>questions[i].answer!==answers[i])
   const recommended=weak.length?weak:[1]
   const [p,set]=useState<Progress>(()=>JSON.parse(localStorage.getItem(storage)||'null')||{route:recommended,passed:[],deferred:[],index:0,summary:'',phase:'choose'})
@@ -88,16 +96,68 @@ export default function Pathway({id,storage,info,questions,answers,visual,detail
   const order=all.map(k=>(k+i*2+attempts+1)%3)
   const inGame=guided&&p.phase!=='choose'
   const gate=(n:number)=>!pending.includes(n)
-  const active=p.phase==='summary'?3:p.index
+  const [preview,peek]=useState<{n:number,part:number}>()
+  const [expanded,expand]=useState(false)
+  const active=p.phase==='summary'?3:p.phase==='choose'?-1:i
+  const current=preview?.n??active
+  const inlineLab=example&&focus&&active===1&&preview?.n===1&&preview.part===1
+  const names=example?sample:concepts
+  React.useEffect(()=>{onChapter(current)},[current,onChapter])
+  function view(n?:number,part=0){
+    peek(n===undefined?undefined:{n,part})
+    expand(false)
+    requestAnimationFrame(()=>{
+      const lab=n===1&&part===1&&main.current?.querySelector('.lab')
+      const target=lab||main.current
+      target?.scrollIntoView({block:'start'})
+    })
+  }
+  function navigate(n:number){
+    if(inGame||n===active)view(n===active?undefined:n)
+    else {peek(undefined);expand(false);jump(n)}
+  }
   return <div className="pathway">
-    <nav><b>{inGame?'引导闯关':'学习路线'}</b>
-      {inGame?p.route.map((n,k)=><div key={n} className={k===active?'active':''}>
-        <b>{k+1}　{topics[n]}</b><span className="block text-xs mt-1">{gate(n)?'✓ 已过关':k===active?'进行中':'待解锁'}</span>
-      </div>):all.map(n=><button disabled={busy} onClick={()=>jump(n)} key={n} className={(focus||p.phase==='check')&&i===n?'active':''}>{topics[n]}<span>{p.deferred.includes(n)?'待巩固':p.passed.includes(n)?'已巩固':weak.includes(n)?'建议补学':'摸底答对'}</span></button>)}
-      <div className={p.phase==='summary'?'active':''}>一句话总结{inGame&&pending.length>0&&<span className="block text-xs">通过三关后解锁</span>}</div>
-      {p.phase!=='choose'&&<button className="text-blue-700" disabled={busy} onClick={()=>update({phase:'choose'})}>调整路线</button>}
+    <nav aria-label="论文知识树" className={expanded?'tree10 expanded10':'tree10'}>
+      <b className="treeTitle10"><GitBranch size={19}/>知识树</b>
+      <button className="treeHeader" aria-expanded={expanded} onClick={()=>expand(!expanded)}><GitBranch/>知识树<ChevronDown/></button>
+      <div className="branches10">
+        {(inGame?p.route:all).map(n=>{
+          const locked=inGame&&n!==active&&!gate(n)
+          const passed=inGame?gate(n):p.passed.includes(n)&&!p.deferred.includes(n)
+          const Icon=locked?LockKeyhole:passed?CheckCircle2:CircleDot
+          return <section key={n} className={current===n?'current10':''}>
+            <button disabled={busy||locked} aria-current={current===n?'step':undefined} onClick={()=>navigate(n)}>
+              <Icon size={16}/><b>{topics[n]}</b>
+              <span>{locked?'待解锁':passed?'已通过':active===n?'进行中':p.deferred.includes(n)?'待巩固':weak.includes(n)?'建议补学':'摸底答对'}</span>
+            </button>
+            <div>{names[n].map((v,part)=><button key={v} className={preview?.n===n&&preview.part===part?'selected10':''} disabled={busy||locked} onClick={()=>view(n,part)}>{v}</button>)}</div>
+          </section>
+        })}
+        <section className={current===3?'current10':''}><button disabled={busy||active!==3} onClick={()=>view()}>
+          {active===3?<CircleDot size={16}/>:<LockKeyhole size={16}/>}<b>一句话总结</b>
+          <span>{p.completed?'已完成':active===3?'已解锁':inGame?'三关通过后解锁':'完成路线后解锁'}</span>
+        </button></section>
+      </div>
+      {p.phase!=='choose'&&<button className="link adjust10" disabled={busy} onClick={()=>{peek(undefined);expand(false);update({phase:'choose'})}}>调整路线</button>}
     </nav>
-    <div className="min-w-0 grid gap-4 content-start scroll-mt-24" ref={main}>
+    <div className="min-w-0 scroll-mt-24" ref={main}>
+    {preview&&<div className="grid gap-4">
+      <div className="bar"><small>知识回顾 · {topics[preview.n]}</small><button className="link" onClick={()=>view()}>返回当前学习</button></div>
+      <h3>{names[preview.n][preview.part]}</h3>
+      <p>{example?sampleNotes[preview.n][preview.part]:info[keys[preview.n]]}</p>
+      {preview.part===0?<><p>{questions[preview.n].explanation}</p>
+        <div className="lesson8"><b>{['这项困难催生了什么方法？','方法要解决什么困难？','哪一项方法产生了这个结果？'][preview.n]}</b>
+        <p>{preview.n===1?info.problem:info.method}</p></div></>:<>
+        {preview.n===1&&!inlineLab&&visual}
+        {!inlineLab&&details[preview.n]}
+        <div className="lesson8"><b>思考一下</b><p>{prompts[preview.n]}</p>
+        {p.dialogues?.[preview.n]?.thought&&<p>你的思路　{p.dialogues[preview.n].thought}</p>}
+        <p>{p.dialogues?.[preview.n]?.question||followUps[preview.n]}</p>
+        {p.dialogues?.[preview.n]?.reply&&<p>你的回应　{p.dialogues[preview.n].reply}</p>}</div>
+      </>}
+      {!inGame&&preview.n!==active&&<button className="primary" onClick={()=>navigate(preview.n)}>学习这一章</button>}
+    </div>}
+    <div className={inlineLab?'labOnly10':preview?'hidden':'grid gap-4 content-start'}>
     {inGame&&p.phase!=='summary'&&<div className="gate9">
       <div className="bar"><b>第 {p.index+1} 关 · {topics[i]}</b><span>已通过 {3-pending.length} / 3</span></div>
       <div className="steps9">{['读讲解','说出思路','过关检测'].map((label,k)=><span key={label} className={k<=['lesson','think','check'].indexOf(p.phase)?'now9':''}>{label}</span>)}</div>
@@ -123,7 +183,7 @@ export default function Pathway({id,storage,info,questions,answers,visual,detail
       {!guided&&<><small className="justify-self-start">第 {p.index+1} / {p.route.length} 阶段</small>
       <h3>{topics[i]}</h3></>}
       <div>{questions[i].explanation}</div>
-      {guided&&example&&i===2&&<p>表 3 的 A 组在保持计算量相近时，同时调整了注意力头数和每头的键值维度。单头比最佳设置低 0.9 BLEU，头数过多也会降低质量。可点上方「表 3 对照」核查第 9 页。</p>}
+      {guided&&example&&i===2&&<p>{sampleNotes[2][0]}可点上方「表 3 对照」核查第 9 页。</p>}
       <div className="lesson8">
         <b>{['旧方法的哪一步构成瓶颈？','从输入到输出，哪一步改变了信息？','换一个对照组，结论还成立吗？'][i]}</b>
         <p>{['先在引言中找出已有方法、使用场景和限制。试着说出如果保留原方法，问题为什么还会存在，再对照作者提出的新操作。','沿着下方演示，先预测处理后的输出。再去方法段找一处作者解释设计动机的句子，想一想去掉这个操作会影响什么。','打开原文结果段，核对数据集、指标方向和基线是否一致。如果同时改变了两个变量，单次比较无法分辨各自的贡献。'][i]}</p>
@@ -194,6 +254,7 @@ export default function Pathway({id,storage,info,questions,answers,visual,detail
       </div>}
       {!!p.deferred.length&&<button className="outlineBtn" onClick={()=>begin(p.deferred)}>继续待巩固章节</button>}
     </>}
+    </div>
     </div>
   </div>
 }

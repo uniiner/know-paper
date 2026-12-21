@@ -30,7 +30,7 @@ function Demo({steps}:{steps:string[]}){
   </section>
 }
 
-export default function Study({id,owner,kind,reading,compare,shortcuts}:{shortcuts:React.ReactNode[],reading:boolean,compare:()=>void,id:number,owner:number,kind:string}){
+export default function Study({id,owner,kind,reading,compare,shortcuts,mentoring,mentor,setTopic}:{setTopic:(v:number)=>void,mentor:()=>void,mentoring:boolean,shortcuts:React.ReactNode[],reading:boolean,compare:()=>void,id:number,owner:number,kind:string}){
   const path='/api/papers/'+id+'/study'
   const key='zhiyan:'+owner+':paper:'+id
   const [answers,save]=useState<number[]>(()=>JSON.parse(localStorage.getItem(key)||'[]'))
@@ -82,11 +82,14 @@ export default function Study({id,owner,kind,reading,compare,shortcuts}:{shortcu
   const questions=unit?.lessons||[]
   const current=questions[answers.length]
   const done=unit&&!current
+  const [chapter,change]=useState(-1)
+  useEffect(()=>{setTopic(learning&&done?chapter:-1)},[learning,done,chapter,setTopic])
   return <section className="mt-6">
     {error&&<button role="alert" onClick={()=>reload(v=>v+1)}>{error} 点击重试</button>}
     <div className="switch8">
       <button aria-pressed={!learning} onClick={()=>enter(false)}>论文导读</button>
       {unit&&<button aria-pressed={learning} onClick={()=>enter(true)}>{done?'我的微课':answers.length?'继续摸底':'进入摸底'}</button>}
+      <button aria-pressed={mentoring} onClick={mentor}>AI 导师</button>
       <button aria-pressed={reading} onClick={compare}>{reading?'收起对照':'对照原文'}</button>
     </div>
     {!!shortcuts.length&&<div className="row mb-4 text-sm"><b>重点精讲</b>{shortcuts}</div>}
@@ -128,13 +131,10 @@ export default function Study({id,owner,kind,reading,compare,shortcuts}:{shortcu
       </>}
       {done&&<div className={learning?"grid gap-4":"hidden"}>
         <b>摸底完成 · 答对 {questions.filter((q,i)=>answers[i]===q.answer).length} / {questions.length} 题</b>
-        <Pathway example={shortcuts.length===3} details={deep?[null,<div className="lesson8"><b>方法实例 · AI 解读</b><p>{deep.example}</p>{deep.sources?.slice(0,2).map((s,i)=><p key={i}><a className="link" href={'#page'+s.page}>对照第 {s.page} 页　</a>{s.text}</p>)}</div>,<div className="lesson8"><b>验证范围 · AI 解读</b><p>{deep.limitation}</p><b>下一步可以怎样验证？</b><p>{deep.suggestion}</p></div>]:[]} id={id} storage={key+':route'} info={info!} questions={questions} answers={answers} visual={<><Demo steps={unit.steps}/>{kind&&<Visuals kind={kind}/>}</>}/>
+        <Pathway onChapter={change} example={shortcuts.length===3} details={deep?[null,<div className="lesson8"><b>方法实例 · AI 解读</b><p>{deep.example}</p>{deep.sources?.slice(0,2).map((s,i)=><p key={i}><a className="link" href={'#page'+s.page}>对照第 {s.page} 页　</a>{s.text}</p>)}</div>,<div className="lesson8"><b>验证范围 · AI 解读</b><p>{deep.limitation}</p><b>下一步可以怎样验证？</b><p>{deep.suggestion}</p></div>]:[]} id={id} storage={key+':route'} info={info!} questions={questions} answers={answers} visual={<><Demo steps={unit.steps}/>{kind&&<Visuals kind={kind}/>}</>}/>
         <p>课程生成 · {course?.seconds} 秒 · {course?.tokens} tokens</p>
       </div>}
       <p>AI 根据论文选段生成，结论和答案请结合原文核实。</p>
     </div>
   </section>
 }
-
-
-

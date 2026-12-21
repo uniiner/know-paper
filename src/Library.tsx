@@ -40,10 +40,13 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
   const [selected,select]=useState<Paper>()
   const [pages,read]=useState<string[]>([])
   const [pos,position]=useState<Position>({page:1,index:0})
-  const [reading,toggle]=useState(false)
+  const [panel,panelTo]=useState<'mentor'|'reader'|'closed'>('closed')
+  const [chapter,setTopic]=useState(-1)
+  const reading=panel==='reader'
+  function closeReader(){panelTo(matchMedia('(min-width:1100px)').matches?'mentor':'closed')}
   const storage='zhiyan:'+owner+':paper:'+selected?.id
   function move(p:Position){
-    position(p);toggle(true)
+    position(p);panelTo('reader')
     localStorage.setItem(storage+':position',JSON.stringify(p))
   }
   async function load(){
@@ -89,7 +92,7 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
       read(await r.json());select(item);warn('')
       const k='zhiyan:'+owner+':paper:'+item.id
       position(JSON.parse(localStorage.getItem(k+':position')||'null')||{page:1,index:0})
-      toggle(false)
+      setTopic(-1);closeReader()
     }catch(e){warn((e as Error).message)}
   }
   const [state,filterState]=useState('全部')
@@ -113,18 +116,18 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
       <a className="flex gap-2"  href={'/api/papers/'+selected.id+'?original=true'} target="_blank" rel="noopener">{selected.kind==='DOCX'?'下载原文':'查看原文'}<ExternalLink size={18}/></a>
     </div>
     <h2 className="break-all">{selected.title}</h2><p className="mt-2 break-all">{selected.kind} · {selected.source}</p>
-    <div className={reading?'workspace8 split8':'workspace8'} onClick={e=>{
+    <div className={panel==='closed'?'workspace8':'workspace8 split8'} onClick={e=>{
       const a=(e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#page"]')
       if(!a)return
       e.preventDefault()
       const n=Number(a.hash.slice(5))
-      if(pages[n-1]!=null)move(locate(pages,n,a.nextSibling?.textContent||''))
+      if(pages[n-1]!=null)move(locate(pages,n,a.dataset.quote||a.nextSibling?.textContent||''))
     }}>
     <div className="min-w-0">
-    <Mentor id={selected.id}/>
-    <Study shortcuts={readingLinks(pages).map(l=><button className="link" key={l.name} onClick={()=>move({...locate(pages,l.page,l.start),mode:l.mode})}>{l.name} · 第 {l.page} 页</button>)} reading={reading} compare={()=>reading?toggle(false):move(pos)} kind={/attention|注意力|transformer/i.test(selected.title+pages[0])?'attention':/卷积|\bcnn\b|convolution/i.test(selected.title+pages[0])?'cnn':''} key={selected.id} id={selected.id} owner={owner}/>
+    <Study setTopic={setTopic} mentoring={panel==='mentor'} mentor={()=>panelTo(panel==='mentor'?'closed':'mentor')} shortcuts={readingLinks(pages).map(l=><button className="link" key={l.name} onClick={()=>move({...locate(pages,l.page,l.start),mode:l.mode})}>{l.name} · 第 {l.page} 页</button>)} reading={reading} compare={()=>reading?closeReader():move(pos)} kind={/attention|注意力|transformer/i.test(selected.title+pages[0])?'attention':/卷积|\bcnn\b|convolution/i.test(selected.title+pages[0])?'cnn':''} key={selected.id} id={selected.id} owner={owner}/>
     </div>
-    <div className={reading?"contents":"hidden"}><Reader key={selected.id} storage={storage} id={selected.id} pages={pages} pdf={selected.kind!=='DOCX'} pos={pos} move={move} close={()=>toggle(false)}/></div>
+    <Mentor key={'mentor'+selected.id} id={selected.id} topic={chapter} open={panel==='mentor'} close={()=>panelTo('closed')}/>
+    <div className={reading?"contents":"hidden"}><Reader key={selected.id} storage={storage} id={selected.id} pages={pages} pdf={selected.kind!=='DOCX'} pos={pos} move={move} close={closeReader}/></div>
     </div>
     <h2 className="mt-8">论文正文</h2>
     {pages.map((text,i)=><section id={"page"+(i+1)} className="mt-6 border-t border-slate-200 pt-5" key={i}>
@@ -184,4 +187,3 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
     </form></div>}
   </>
 }
-
