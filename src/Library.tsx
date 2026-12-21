@@ -1,0 +1,145 @@
+import Report from './Report'
+import React,{useState,useEffect} from 'react'
+import {BookOpen,Upload,ArrowLeft,ExternalLink,FileText,X} from 'lucide-react'
+
+import {parts} from './Ideas'
+import {api} from './Mentor'
+import {Star,Folder} from 'lucide-react'
+import Mentor from "./Mentor"
+import Study from './Study'
+
+type Paper={folder:string,tags:string,favorite:number,id:number,title:string,source:string,kind:string,units:number,overview:string,course:string}
+
+export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(id:number,quote:string)=>void,owner:number,initial:boolean,target:number,onActive:(id:number)=>void}){
+  const [items,list]=useState<Paper[]>([])
+  const [modal,show]=useState(initial)
+  const [online,mode]=useState(false)
+  const [error,warn]=useState('')
+  const [busy,wait]=useState(false)
+  const [query,search]=useState('')
+  const [report,showReport]=useState(false)
+  const [selected,select]=useState<Paper>()
+  const [pages,read]=useState<string[]>([])
+  async function load(){
+    const r=await fetch('/api/papers')
+    if(!r.ok)throw Error('论文集加载失败，请刷新重试')
+    list(await r.json())
+  }
+  useEffect(()=>{load().catch(e=>warn(e.message))},[])
+  useEffect(()=>{
+    if(selected||!items.some(p=>[p.overview,p.course].some(s=>['running','queued'].includes(s))))return
+    const t=setTimeout(()=>load().catch(e=>warn(e.message)),3000)
+    return ()=>clearTimeout(t)
+  },[items,selected])
+  useEffect(()=>{if(target)loadTarget();else select(undefined)
+    async function loadTarget(){
+      const r=await fetch('/api/papers')
+      const item=(await r.json()).find((p:Paper)=>p.id===target)
+      if(item)open(item)
+    }
+  },[target])
+  useEffect(()=>{onActive(selected?.id||0);return ()=>onActive(0)},[selected?.id])
+  async function submit(e:React.FormEvent<HTMLFormElement>){
+    e.preventDefault()
+    const data=new FormData(e.currentTarget)
+    const file=data.get('paper') as File
+    const params=new URLSearchParams({owner:String(owner)})
+    if(online)params.set('link',String(data.get('link')).trim())
+    else{
+      if(file.size>32*1024*1024)return warn('文件不能超过 32 MB')
+      params.set('filename',file.name)
+    }
+    wait(true);warn('')
+    try{
+      const r=await fetch('/api/papers?'+params,{method:'POST',body:online?null:file})
+      if(!r.ok)throw Error((await r.json()).detail)
+      await load();search('');select(undefined);show(false)
+    }catch(e){warn((e as Error).message)}finally{wait(false)}
+  }
+  async function open(item:Paper){
+    try{
+      const r=await fetch('/api/papers/'+item.id)
+      if(!r.ok)throw Error('无法读取论文，请刷新页面')
+      read(await r.json());select(item);warn('')
+    }catch(e){warn((e as Error).message)}
+  }
+  const [group,folder]=useState(''),[topic,tag]=useState(''),[fav,favorite]=useState(false)
+  const [editing,edit]=useState<Paper>()
+  async function label(p:Paper){
+    try{
+      await api('/api/papers/'+p.id+'/labels',{folder:p.folder,tags:p.tags,favorite:!!p.favorite})
+      await load();edit(undefined);warn('')
+    }catch(e){warn((e as Error).message)}
+  }
+  const groups=[...new Set(items.map(p=>p.folder).filter(Boolean))]
+  const tags=[...new Set(items.flatMap(p=>parts(p.tags)))]
+  const visible=items.filter(p=>(!group||p.folder===group)&&(!topic||parts(p.tags).includes(topic))&&(!fav||p.favorite)).filter(p=>(p.title+' '+p.source).toLowerCase().includes(query.trim().toLowerCase()))
+  if(selected&&report)return <Report owner={owner} paper={selected} pages={pages} back={()=>showReport(false)}/>
+  if(selected)return <section className="py-6">
+    <div className="flex justify-between items-center text-blue-600 mb-6">
+      <button onClick={()=>{select(undefined);load().catch(e=>warn(e.message))}}><ArrowLeft/>返回论文集</button>
+      <button onClick={()=>showReport(true)}>学习成果报告</button>
+      <button onMouseDown={e=>e.preventDefault()} onClick={()=>onIdea(selected.id,window.getSelection()?.toString().slice(0,2400)||'')}>记录 Idea</button>
+      <a className="flex gap-2"  href={'/api/papers/'+selected.id+'?original=true'} target="_blank" rel="noopener">{selected.kind==='DOCX'?'下载原文':'查看原文'}<ExternalLink size={18}/></a>
+    </div>
+    <h2 className="break-all">{selected.title}</h2><p className="mt-2 break-all">{selected.kind} · {selected.source}</p>
+    <Mentor id={selected.id}/>
+    <Study kind={/attention|注意力|transformer/i.test(selected.title+pages[0])?'attention':/卷积|\bcnn\b|convolution/i.test(selected.title+pages[0])?'cnn':''} key={selected.id} id={selected.id} owner={owner}/>
+    {pages.map((text,i)=><section id={"page"+(i+1)} className="mt-6 border-t border-slate-200 pt-5" key={i}>
+      <small>{selected.kind==='DOCX'?'正文':'第 '+(i+1)+' 页'}</small>
+      <div className="my-4 whitespace-pre-wrap leading-8 break-words">{text||'本页未提取到文字，请查看原文。'}</div>
+    </section>)}
+  </section>
+  return <>
+    <div className="flex flex-wrap items-center justify-between gap-3 my-6">
+      <b className="text-blue-600">全部论文 · {items.length}</b>
+      <input className="max-w-xs" type="search" placeholder="搜索标题、文件名或 arXiv 编号" value={query} onChange={e=>search(e.target.value)}/>
+      <button className="primary" onClick={()=>{warn('');show(true)}}><Upload/>上传论文</button>
+    </div>
+    <div className="row mb-5">
+      <select aria-label="筛选文件夹" value={group} onChange={e=>folder(e.target.value)}><option value="">全部文件夹</option>{groups.map(g=><option key={g}>{g}</option>)}</select>
+      <select aria-label="筛选标签" value={topic} onChange={e=>tag(e.target.value)}><option value="">全部标签</option>{tags.map(t=><option key={t}>{t}</option>)}</select>
+      <button className={fav?'primary':'outlineBtn'} onClick={()=>favorite(!fav)}><Star size={16}/>仅收藏</button>
+      {(group||topic||fav||query)&&<button className="link" onClick={()=>{folder('');tag('');favorite(false);search('')}}>清空筛选</button>}
+    </div>
+    {editing&&<div className="overlay"><form onSubmit={e=>{e.preventDefault();label(editing)}}>
+      <h2>整理论文</h2><p>{editing.title}</p>
+      <input placeholder="文件夹名称" list="folders" value={editing.folder} maxLength={80} onChange={e=>edit({...editing,folder:e.target.value})}/>
+      <datalist id="folders">{groups.map(t=><option key={t}>{t}</option>)}</datalist>
+      <input placeholder="多个标签用逗号分隔" maxLength={300} value={editing.tags} onChange={e=>edit({...editing,tags:e.target.value})}/>
+      {error&&<p role="alert">{error}</p>}
+      <button className="primary">保存分类</button><button type="button" onClick={()=>edit(undefined)}>取消</button>
+    </form></div>}
+    {!modal&&error&&<p role="alert">{error}</p>}
+    {!visible.length&&<section className="py-20 text-center border border-dashed border-blue-200 rounded-2xl bg-blue-50/40 mb-5">
+      <BookOpen size={42} className="mx-auto mb-5 text-blue-600"/>
+      <h3 className="text-xl font-semibold mb-3">{items.length?'没有匹配的论文':'从第一篇论文开始'}</h3>
+      <p>{items.length?'换个关键词试试':'上传 PDF、Word 文档，或粘贴 arXiv 链接。'}</p>
+    </section>}
+    <div className="grid lg:grid-cols-2 gap-4 mb-6">
+      {visible.map(p=><section key={p.id} className="book"><button className="paper" onClick={()=>open(p)}>
+        <span className={'cover '+p.kind}><FileText/>{p.kind}</span>
+        <div className="min-w-0 flex-1"><small>{({queued:'排队中',running:'生成中',failed:'可重试',ready:p.course?'微课已就绪':'导读已就绪'})[p.course||p.overview]||'待学习'}</small>
+        <h3 className="text-lg font-semibold my-2 line-clamp-2 break-words">{p.title}</h3>
+        <p className="truncate">{p.kind!=='DOCX'&&p.units+' 页 · '}{p.source}</p>
+        <div className="text-blue-600 text-sm mt-3">查看论文 →</div></div>
+      </button>
+      <div className="bar"><button className="link" onClick={()=>edit(p)}><Folder size={16}/>{p.folder||'分类与标签'}</button>
+        <div className="row">{parts(p.tags).map((t,i)=><small key={i}>{t}</small>)}</div>
+        <button aria-label={p.favorite?'取消收藏':'收藏论文'} onClick={()=>label({...p,favorite:p.favorite?0:1})}>
+        <Star size={20} fill={p.favorite?'#ffbb35':'none'} color={p.favorite?'#e69e12':'#64748b'}/></button>
+      </div></section>)}
+    </div>
+    {modal&&<div className="overlay"><form onSubmit={submit}>
+      <button type="button" disabled={busy} className="absolute right-5 top-5" aria-label="关闭" onClick={()=>{show(false);warn('')}}><X/></button>
+      <h2>导入论文</h2>
+      <div className="flex gap-5 text-sm">{['本地文件','arXiv 链接'].map((name,i)=><button disabled={busy} key={i} type="button" className={online===!!i?'text-blue-600 border-b-2 pb-1':'pb-1'} onClick={()=>{mode(!!i);warn('')}}>{name}</button>)}</div>
+      {online?<input key="url" name="link" required type="url" placeholder="https://arxiv.org/abs/1706.03762"/>:<input key="file" name="paper" type="file" accept=".pdf,.docx" required/>}
+      <p>{online?'支持 arXiv 摘要页和 PDF 链接，下载后保存在当前空间。':'PDF 或 DOCX，单篇不超过 32 MB。扫描件请先做 OCR。'}</p>
+      {!owner&&<p>你正在使用本机共享空间，私人论文请先登录。</p>}
+      {error&&<p role="alert">{error}</p>}
+      <button className="primary" disabled={busy}>{busy?'正在导入并提取正文…':'导入论文集'}</button>
+    </form></div>}
+  </>
+}
+

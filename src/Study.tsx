@@ -1,0 +1,113 @@
+import Visuals from './Visuals'
+import Pathway from './Pathway'
+import React,{useState,useEffect} from 'react'
+import {Sparkles,Play,Pause,RotateCcw,SkipForward} from 'lucide-react'
+
+type Lesson={concept:string,question:string,options:string[],answer:number,explanation:string}
+type Job<T>={status:string,error?:string,data?:T,model:string,tokens:number,seconds:number}
+type State={overview?:Job<Record<string,string>>,course?:Job<{lessons:Lesson[],steps:string[]}>,source?:{page:number,text:string}[]}
+const fields=[['problem','研究问题'],['method','核心方法'],['result','主要结论']]
+
+function Demo({steps}:{steps:string[]}){
+  const [step,go]=useState(0)
+  const [playing,play]=useState(false)
+  useEffect(()=>{
+    if(!playing)return
+    if(step===steps.length-1){play(false);return}
+    const t=setTimeout(()=>go(step+1),2500)
+    return ()=>clearTimeout(t)
+  },[step,playing,steps.length])
+  return <section className="demo">
+    <div className="flex items-center justify-between gap-2 flex-wrap"><b>方法演示 · {step+1} / {steps.length}</b>
+      <div className="flex gap-4 text-blue-700">
+        <button onClick={()=>{if(step===steps.length-1)go(0);play(!playing)}}>{playing?<Pause/>:<Play/>}{playing?'暂停':'播放'}</button>
+        <button disabled={step===steps.length-1} onClick={()=>{play(false);go(step+1)}}><SkipForward/>下一步</button>
+        <button onClick={()=>{go(0);play(true)}}><RotateCcw/>重播</button>
+      </div>
+    </div>
+    <div className="steps">{steps.map((t,i)=><div key={i} className={i===step?'current':i<step?'past':''}><b>{["输入","处理","输出"][i]}</b>{t}</div>)}</div>
+  </section>
+}
+
+export default function Study({id,owner,kind}:{id:number,owner:number,kind:string}){
+  const path='/api/papers/'+id+'/study'
+  const key='zhiyan:'+owner+':paper:'+id
+  const [answers,save]=useState<number[]>(()=>JSON.parse(localStorage.getItem(key)||'[]'))
+  const [state,set]=useState<State>({})
+  const [error,warn]=useState('')
+  const [busy,wait]=useState(false)
+  const [refresh,reload]=useState(0)
+  const [learning,enter]=useState(false)
+  const {overview,course}=state
+  useEffect(()=>{
+    let stale=false, timer:number
+    async function poll(){
+      try{
+        const r=await fetch(path)
+        if(!r.ok)throw Error('无法读取，请刷新后确认当前账号。')
+        const next:State=await r.json()
+        if(stale)return
+        set(next);warn('')
+        if([next.overview,next.course].some(j=>j&&['queued','running'].includes(j.status)))timer=window.setTimeout(poll,2500)
+      }catch(e){if(!stale)warn((e as Error).message)}
+    }
+    poll()
+    return ()=>{stale=true;clearTimeout(timer)}
+  },[refresh])
+  async function start(stage:string){
+    wait(true)
+    try{
+      const r=await fetch(path+'/'+stage,{method:'POST'})
+      if(!r.ok)throw Error((await r.json()).detail)
+      if(stage==='course')enter(true)
+      reload(v=>v+1)
+    }catch(e){warn((e as Error).message)}finally{wait(false)}
+  }
+  function status(stage:string,job?:Job<unknown>){
+    if(job?.status==='ready')return null
+    if(!job||job.status==='failed')return <div className="flex items-center gap-3 flex-wrap">
+      <button disabled={busy} className="primary" onClick={()=>start(stage)}>{job?'重试':stage==='overview'?'生成导读':'开始学习'}</button>
+      <p>{job?.error||(stage==='course'?'首次学习时生成摸底题、微课与演示。':'旧版论文可手动生成导读。')}</p>
+    </div>
+    return <p className="text-blue-700" role="status">{stage==='overview'?'论文导读':'摸底题、微课与演示'}{job.status==='queued'?'已排队':'正在本机生成'}，可以先阅读原文或返回论文集。</p>
+  }
+  const info=overview?.data
+  const unit=course?.data
+  const questions=unit?.lessons||[]
+  const current=questions[answers.length]
+  const done=unit&&!current
+  return <section className="mt-6">
+    {error&&<button role="alert" onClick={()=>reload(v=>v+1)}>{error} 点击重试</button>}
+    <div className="studyBox">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h2><Sparkles color="#066aff"/>{learning?'论文学习':'AI 论文导读'}</h2>
+        {info&&<p>{overview?.model} · {overview?.seconds} 秒 · {overview?.tokens} tokens</p>}
+        {learning&&<button className="text-blue-600" onClick={()=>enter(false)}>返回导读</button>}
+      </div>
+      {!info&&status('overview',overview)}
+      {info&&!learning&&<>
+        <div>{info.summary}</div>
+        <div className="grid gap-3 lg:grid-cols-3">{fields.map(([k,t])=><div key={k} className="bg-blue-50 rounded-xl p-4"><b className="block mb-2 text-blue-700">{t}</b>{info[k]}</div>)}</div>
+        <div><b>核心创新点　</b>{info.innovation}</div>
+        <details><summary className="text-blue-700 cursor-pointer">核对模型参考的原文片段</summary>
+          {state.source?.map((b,i)=><p key={i} className="my-3"><a className="text-blue-600" href={'#page'+b.page}>原文 · {b.page}　</a>{b.text}</p>)}</details>
+        {unit&&<button className="primary" onClick={()=>enter(true)}>{done?'查看微课':answers.length?'继续摸底':'进入摸底'}</button>}
+      </>}
+      {info&&status('course',course)}
+      {learning&&unit&&current&&<>
+        <p>基础摸底 · 第 {answers.length+1} / {questions.length} 题</p>
+        <h3 className="text-lg font-semibold">{current.question}</h3>
+        {[...current.options,'我还不确定'].map((opt,i)=><button className="outlineBtn justify-start! text-left hover:bg-blue-50" key={i} onClick={()=>{
+          const next=[...answers,i];localStorage.setItem(key,JSON.stringify(next));save(next)
+        }}>{'ABCD'[i]}　{opt}</button>)}
+      </>}
+      {learning&&done&&<>
+        <b>摸底完成 · 答对 {questions.filter((q,i)=>answers[i]===q.answer).length} / {questions.length} 题</b>
+        <Pathway id={id} storage={key+':route'} info={info!} questions={questions} answers={answers} visual={<><Demo steps={unit.steps}/>{kind&&<Visuals kind={kind}/>}</>}/>
+        <p>课程生成 · {course?.seconds} 秒 · {course?.tokens} tokens</p>
+      </>}
+      <p>AI 根据论文选段生成，结论和答案请结合原文核实。</p>
+    </div>
+  </section>
+}
+
