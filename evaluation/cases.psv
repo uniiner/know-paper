@@ -1,0 +1,25 @@
+编号|类型|问题|参考答案|页码|证据正则
+T1|常规|编码器由几层相同的层堆叠而成？|6|3|encoder is composed.*6 identical
+T2|常规|多头注意力用了几个并行头？|8|5|8 parallel attention
+T3|常规|前馈网络的内层维度是多少？|2048|5|inner-layer.*2048
+T4|常规|英德训练集包含多少句对？|约450万|7|English-German.*4\.5 million
+T5|边界|warmup_steps 具体取值是多少？|4000|7|warmup.*4000
+T6|边界|big models 在预测前平均了几个 checkpoints？|20|8|big models.*20 checkpoints
+T7|边界|label smoothing 的系数取多少？|0.1|8|label smoothing.*0\.1
+T8|无依据|训练机器的购买发票总金额是多少？|未报告||
+B1|常规|分词词表的规模是多少？|30000|4|30,000 token vocabulary
+B2|常规|预训练随机挑选多少比例的词元位置用于预测？|15%|4|15% of the token positions
+B3|边界|被选中的位置有多大概率被替换为 [MASK]？|80%|4|\[MASK\] token 80%
+B4|边界|BooksCorpus 提供多少词？|8亿|5|BooksCorpus.*800M
+B5|常规|预训练时每个批次有多少条序列？|256|13|batch size of 256 sequences
+B6|常规|学习率预热持续多少步？|10000|13|warmup.*10,000 steps
+B7|边界|预训练用了多少个 steps，大约相当于多少 epochs？|100万步，约40轮|13|1,000,000 steps.*40 epochs
+B8|无依据|BERT 预训练数据中心消耗了多少升冷却水？|未报告||
+R1|常规|集成模型在测试集上的前五错误率是多少？|3.57%|2,7|3\.57%.*top-5
+R2|常规|捷径连接允许跳过多少层？|一层或多层|2|skip.*one or more layers
+R3|常规|全局平均池化之后的全连接层有多少个类别？|1000|3|global average pooling.*1000
+R4|边界|SGD 的 mini-batch 是多大？|256|4|SGD.*mini-batch size of 256
+R5|常规|权重衰减和动量分别取多少？|0.0001 和 0.9|4,7|weight decay.*0\.0001.*momentum.*0\.9
+R6|边界|CIFAR-10 训练集和测试集各有多少张图像？|5万和1万|7|50k training.*10k test
+R7|边界|在 CIFAR-10 上第几次迭代终止训练？|64000|7|terminat.*64k
+R8|无依据|ResNet 在火星车相机上推理一帧耗时多少？|未报告||
