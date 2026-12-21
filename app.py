@@ -32,7 +32,7 @@ def process(c):
         return True
     try:
         overview = None
-        if stage == 'course':
+        if stage in ('course','deep'):
             saved = c.execute("SELECT result FROM analysis WHERE pid=? AND stage='overview'", (pid,)).fetchone()
             overview = json.loads(saved[0])['data']
         result = tutor.generate(stage,json.loads(content),overview)
@@ -269,9 +269,9 @@ def start_study(pid: int, stage: str, req: Request):
         uid, _ = account(c, req)
         if not c.execute("SELECT 1 FROM papers WHERE id=? AND uid=?",(pid,uid)).fetchone():
             raise HTTPException(404,"论文不存在或不属于当前空间")
-        if stage not in ('overview','course'):
+        if stage not in ('overview','course','deep'):
             raise HTTPException(400,"未知阶段")
-        if stage=='course' and not c.execute("SELECT 1 FROM analysis WHERE pid=? AND stage='overview' AND status='ready'",(pid,)).fetchone():
+        if stage in ('course','deep') and not c.execute("SELECT 1 FROM analysis WHERE pid=? AND stage='overview' AND status='ready'",(pid,)).fetchone():
             raise HTTPException(409,"请先完成论文导读")
         enqueue(c,pid,stage)
         return {"ok":True}
@@ -334,7 +334,11 @@ def review_questions(c,pid):
     row=c.execute("SELECT result FROM analysis WHERE pid=? AND stage='course' AND status='ready'",(pid,)).fetchone()
     if not row:
         raise HTTPException(409,"请先生成论文微课")
-    return json.loads(row[0])["data"]["lessons"]
+    base=json.loads(row[0])["data"]["lessons"]
+    extra=c.execute("SELECT result FROM analysis WHERE pid=? AND stage='deep' AND status='ready'",(pid,)).fetchone()
+    if extra:
+        base.extend(json.loads(extra[0])['data']['questions'])
+    return base
 
 
 @app.get("/api/review")
@@ -342,11 +346,11 @@ def review_list(req:Request,res:Response):
     res.headers["Cache-Control"]="no-store"
     with closing(connect()) as c:
         uid,_=account(c,req)
-        rows=c.execute("""SELECT p.id,p.title,a.result FROM papers p JOIN analysis a ON a.pid=p.id
+        rows=c.execute("""SELECT p.id,p.title FROM papers p JOIN analysis a ON a.pid=p.id
                           WHERE p.uid=? AND a.stage='course' AND a.status='ready' ORDER BY p.id DESC""",(uid,))
         result=[]
-        for pid,title,raw in rows:
-            lessons=json.loads(raw)["data"]["lessons"]
+        for pid,title in rows:
+            lessons=review_questions(c,pid)
             for i,q in enumerate(lessons):
                 record=c.execute("SELECT due,streak,correct,total,mistakes FROM reviews WHERE pid=? AND topic=?",(pid,i)).fetchone()
                 due,streak,correct,total,mistakes=record or (date.today().isoformat(),0,0,0,0)

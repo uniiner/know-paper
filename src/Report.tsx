@@ -36,10 +36,12 @@ export default function Report({paper,owner,pages,back}:{paper:{id:number,title:
   const reviews=sets.find((s:any)=>s.id===paper.id)?.lessons||[]
   const weak=topics.filter((_,i)=>route.deferred?.includes(i)||(after[i]??before[i]??100)<80||(reviews[i]?.mistakes&&!reviews[i].streak))
   const metrics=[['论文学习时长',Math.floor(stats.seconds/60)+' 分 '+stats.seconds%60+' 秒'],['完成日期',route.feedback?.hits.length===3&&!route.deferred.length&&route.completed||'暂无记录'],['阶段答题正确率',percent(score((route.results||[]).flat()))],['总结覆盖项',route.feedback?route.feedback.hits.length+' / 3':'未提交']]
+  const deep=study.deep?.data
   const refs=pages.flatMap((text,i)=>text.split('\n').filter(l=>/^(figure|table|图|表)\s*\d|[=∑∫]/i.test(l.trim())&&l.trim().length>4).map(line=>'原文 '+(i+1)+' · '+line.trim())).slice(0,12)
   const ideas=notes.filter((n:any)=>n.pid===paper.id)
   const sections:[string,string[]][]=[
     ['论文要点',overview?[overview.summary,...['problem','method','result','innovation'].map((k,i)=>(topics[i]||'创新点')+'　'+overview[k])]:[]],
+    ['精读与拓展',deep?['方法　'+deep.mechanism,'示例　'+deep.example,'验证范围　'+deep.limitation,'AI 改进建议　'+deep.suggestion,...reviews.slice(3).map((q:any)=>q.concept+'　答对 '+q.correct+' / '+q.total+'　原文 '+q.page+'　'+q.quote)]:[]],
     ['公式与图表',refs],
     ['导师问答',chats.map((c:any)=>'问　'+c.question+'\n答　'+c.answer+(c.refs[0]&&!/没有提到|没有提及|未提及|未找到|没有找到|没有明确|无法确定|没有提供/.test(c.answer)?'\n原文 '+c.refs[0].page+'　'+c.refs[0].text:''))],
     ['我的 Idea',ideas.map((n:any)=>(n.title||'未命名')+'\n'+n.body)]
@@ -73,7 +75,7 @@ export default function Report({paper,owner,pages,back}:{paper:{id:number,title:
     <h3>科研学习笔记</h3>
     <div className="tabs screenOnly">{sections.map(([t],i)=><button key={t} className={i===section?'active':''} onClick={()=>tab(i)}>{t}</button>)}</div>
     {sections.map(([name,lines],i)=><section key={name} className={section===i?'entry':'entry printOnly'}>
-      <b>{name}</b>{i===1&&<p>从正文匹配的公式与图表线索，排版请核对原文。</p>}
+      <b>{name}</b>{i===2&&<p>从正文匹配的公式与图表线索，排版请核对原文。</p>}
       {(lines.length?lines:['暂无内容']).map((line,n)=><div className="my-3 whitespace-pre-wrap" key={n}>{line}</div>)}
     </section>)}
   </section>

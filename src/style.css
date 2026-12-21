@@ -176,3 +176,8 @@ button.answer:disabled:not(.right,.wrong){background:#fff;color:#496079}
  .paper .cover{width:68px;height:98px}
 }
 @media(prefers-reduced-motion:reduce){.ticking .wave{animation:none}}
+.deep{display:grid;gap:14px;padding-top:18px;border-top:1px solid #dce8f8}
+.insight{padding:15px 18px;border-left:3px solid #9178db;background:#f7f5ff;border-radius:0 12px 12px 0}
+.sourceLine{font-size:14px;line-height:1.65;padding:10px 14px;background:#fff;border-left:3px solid #7eaaff}
+.quizGrid h2{white-space:pre-line;font-size:19px;overflow-wrap:anywhere}
+@media print{.report .entry:nth-last-child(5){break-inside:avoid}}

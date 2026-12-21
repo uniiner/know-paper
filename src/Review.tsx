@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {api} from './Mentor'
 
-type Topic={concept:string,question:string,answer:number,options:string[],explanation:string,due:string,today:boolean,mistakes:number,streak:number,correct:number,total:number}
+type Topic={page?:number,quote?:string,concept:string,question:string,answer:number,options:string[],explanation:string,due:string,today:boolean,mistakes:number,streak:number,correct:number,total:number}
 export type SetInfo={id:number,title:string,lessons:Topic[]}
 type Quiz={id:number,mode:string,indices:number[],picks:Record<number,number>,index:number,checked:boolean,finished:boolean,attempt:string}
 export default function Review({owner,onRead,onActive}:{owner:number,onRead:(id:number)=>void,onActive:(id:number)=>void}){
@@ -58,7 +58,7 @@ export default function Review({owner,onRead,onActive}:{owner:number,onRead:(id:
     return <div className="feedback" key={i}><b>{item.concept} · {item.answer===q.picks[i]?'正确':'已加入错题集'}</b>
       <p>{item.question}</p><p>你的选择　{item.options[q.picks[i]]||'我不确定'}</p>
       <div>正确答案　{item.options[item.answer]}</div><p>{item.explanation}</p>
-      <p>下次复习　{item.due}</p><button className="link" onClick={()=>onRead(paper.id)}>回看论文与导读 →</button></div>
+      {item.quote&&<div className="sourceLine">原文 {item.page}　{item.quote}</div>}<p>下次复习　{item.due}</p><button className="link" onClick={()=>onRead(paper.id)}>回看论文与导读 →</button></div>
   }
   return <section className="studyBox my-6">
     <div className="bar"><b>{q.mode} · {paper.title}</b><button disabled={busy} className="link" onClick={()=>{if(q.finished||confirm('结束本轮？尚未提交的答案将丢失。'))update(null)}}>返回复习列表</button></div>

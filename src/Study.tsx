@@ -5,7 +5,8 @@ import {Sparkles,Play,Pause,RotateCcw,SkipForward} from 'lucide-react'
 
 type Lesson={concept:string,question:string,options:string[],answer:number,explanation:string}
 type Job<T>={status:string,error?:string,data?:T,model:string,tokens:number,seconds:number}
-type State={overview?:Job<Record<string,string>>,course?:Job<{lessons:Lesson[],steps:string[]}>,source?:{page:number,text:string}[]}
+type Deep={sources?:{page:number,text:string}[],example:string,limitation:string,suggestion:string,questions:{concept:string,page:number,quote:string}[]}
+type State={deep?:Job<Deep>,overview?:Job<Record<string,string>>,course?:Job<{lessons:Lesson[],steps:string[]}>,source?:{page:number,text:string}[]}
 const fields=[['problem','研究问题'],['method','核心方法'],['result','主要结论']]
 
 function Demo({steps}:{steps:string[]}){
@@ -48,7 +49,7 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
         const next:State=await r.json()
         if(stale)return
         set(next);warn('')
-        if([next.overview,next.course].some(j=>j&&['queued','running'].includes(j.status)))timer=window.setTimeout(poll,2500)
+        if([next.overview,next.course,next.deep].some(j=>j&&['queued','running'].includes(j.status)))timer=window.setTimeout(poll,2500)
       }catch(e){if(!stale)warn((e as Error).message)}
     }
     poll()
@@ -73,6 +74,7 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
   }
   const info=overview?.data
   const unit=course?.data
+  const deep=state.deep?.data
   const questions=unit?.lessons||[]
   const current=questions[answers.length]
   const done=unit&&!current
@@ -94,6 +96,20 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
         {unit&&<button className="primary" onClick={()=>enter(true)}>{done?'查看微课':answers.length?'继续摸底':'进入摸底'}</button>}
       </>}
       {info&&status('course',course)}
+      {unit&&!learning&&<div className="deep">
+        <div className="bar"><h3>深度精读</h3>
+        {!state.deep||state.deep.status==='failed'?<button className="outlineBtn" disabled={busy} onClick={()=>start('deep')}>{state.deep?'重新尝试精读':'生成精读与拓展题'}</button>:
+        deep?<small>新增 {deep.questions.length} 道复习题</small>:<p>本地分析中，可先学习其他内容</p>}</div>
+        {!deep&&<p>{state.deep?.error||'结合正文讲解核心机制与改进思路，并将可核对的术语和数据题加入复习。'}</p>}
+        {deep&&<>
+          {deep.sources?.length>0&&<details><summary className="link cursor-pointer">方法拆解 · 查看原文片段</summary>{deep.sources.map((s,i)=><p className="my-3" key={i}><a className="link" href={"#page"+s.page}>原文 {s.page}　</a>{s.text}</p>)}</details>}
+          <div><b>AI 教学示例　</b>{deep.example}</div>
+          <div><b>AI 解读验证范围　</b>{deep.limitation}</div>
+          <div className="insight"><b>AI 改进建议　</b>{deep.suggestion}</div>
+          <details><summary className="link cursor-pointer">查看出题依据</summary>
+          {deep.questions.map((q,i)=><p className="my-3" key={i}><a className="link" href={'#page'+q.page}>原文 {q.page} · {q.concept}　</a>{q.quote}</p>)}</details>
+        </>}
+      </div>}
       {learning&&unit&&current&&<>
         <p>基础摸底 · 第 {answers.length+1} / {questions.length} 题</p>
         <h3 className="text-lg font-semibold">{current.question}</h3>
@@ -110,4 +126,6 @@ export default function Study({id,owner,kind}:{id:number,owner:number,kind:strin
     </div>
   </section>
 }
+
+
 
