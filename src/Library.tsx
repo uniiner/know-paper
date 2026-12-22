@@ -1,6 +1,6 @@
 import Report from './Report'
 import React,{useState,useEffect} from 'react'
-import {BookOpen,Upload,ArrowLeft,ExternalLink,X} from 'lucide-react'
+import {ChevronLeft,ChevronRight,Languages,BookOpen,Upload,ArrowLeft,ExternalLink,X} from 'lucide-react'
 
 import {parts} from './Ideas'
 import {api} from './Mentor'
@@ -27,6 +27,56 @@ export function Cover({paper}:{paper:Paper}){
       {Array.from({length:25},(_,i)=><path key={i} fill="none" stroke="#ffffff88" strokeWidth=".6" d={'M-10 '+(68+2*i)+' Q32 '+(5+i*5)+' 60 '+(84-2*i)+' T118 '+(23+i*3)}/>)}
     </svg><b>{paper.kind}</b>
   </span>
+}
+
+function PaperBody({id,count,storage}:{id:number,count:number,storage:string}){
+  const [page,setPage]=useState(()=>Math.min(count,Number(localStorage.getItem(storage))||1))
+  const [open,toggle]=useState(false)
+  const [translations,save]=useState<Record<number,string>>({})
+  const [pending,wait]=useState<number>()
+  const [failed,error]=useState<{page:number,message:string}>()
+  const url='/api/papers/'+id+'/pages/'+page
+  const translated=translations[page]
+  const [credits,abstract]=translated?.includes('@')?translated.split('\n\n摘要\n\n'):[]
+  function turn(n:number){
+    toggle(false)
+    setPage(n)
+    localStorage.setItem(storage,String(n))
+  }
+  async function translate(){
+    toggle(!open)
+    if(open||translations[page]||pending)return
+    wait(page);error(undefined)
+    try{
+      const {text}=await api(url+'/translate',{})
+      save(prev=>({...prev,[page]:text}))
+    }catch(e){error({page,message:(e as Error).message})}
+    finally{wait(undefined)}
+  }
+  return <section className="paperBody">
+    <div className="bar">
+      <h2>论文正文</h2>
+      <div className="row">
+        <button aria-label="上一页" disabled={page===1} onClick={()=>turn(page-1)}><ChevronLeft/></button>
+        <select aria-label="正文页码" value={page} onChange={e=>turn(+e.target.value)}>
+          {Array.from({length:count},(_,i)=><option key={i} value={i+1}>{i+1} / {count}</option>)}
+        </select>
+        <button aria-label="下一页" disabled={page===count} onClick={()=>turn(page+1)}><ChevronRight/></button>
+      </div>
+      <button className="outlineBtn" aria-expanded={open} disabled={!!pending&&pending!==page} onClick={translate}>
+        <Languages/>{open?'收起翻译':pending&&pending!==page?'第 '+pending+' 页翻译中':'中文翻译'}
+      </button>
+    </div>
+    <div className={open?'sheets bilingual':'sheets'}>
+      <img key={page} loading="lazy" src={url} alt={'PDF 原版第 '+page+' 页'}/>
+      {open&&<section key={'zh'+page} aria-live="polite">
+        <b>中文翻译 · 第 {page} 页</b>
+        <p>本地 AI 翻译，公式、图表和数字请核对原文。</p>
+        {abstract&&<details><summary className="link cursor-pointer">标题与署名原文</summary><div>{credits}</div></details>}
+        <div>{abstract?'摘要\n'+abstract:translated||(failed?.page===page?failed.message+'，收起后可重试。':'正在翻译本页，请稍候…')}</div>
+      </section>}
+    </div>
+  </section>
 }
 
 export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(id:number,quote:string)=>void,owner:number,initial:boolean,target:number,onActive:(id:number)=>void}){
@@ -129,11 +179,13 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
     <Mentor key={'mentor'+selected.id} id={selected.id} topic={chapter} open={panel==='mentor'} close={()=>panelTo('closed')}/>
     <div className={reading?"contents":"hidden"}><Reader key={selected.id} storage={storage} id={selected.id} pages={pages} pdf={selected.kind!=='DOCX'} pos={pos} move={move} close={closeReader}/></div>
     </div>
+    {selected.kind!=='DOCX'?<PaperBody key={selected.id} id={selected.id} count={pages.length} storage={storage+':pdfPage'}/>:<>
     <h2 className="mt-8">论文正文</h2>
     {pages.map((text,i)=><section id={"page"+(i+1)} className="mt-6 border-t border-slate-200 pt-5" key={i}>
-      <small>{selected.kind==='DOCX'?'正文':'第 '+(i+1)+' 页'}</small>
+      <small>正文</small>
       <div className="readText">{text||'本页未提取到文字，请查看原文。'}</div>
     </section>)}
+    </>}
   </section>
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3 my-6">

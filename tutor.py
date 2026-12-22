@@ -98,6 +98,28 @@ def infer(schema,task,limit=1050):
 
 
 
+class Translation(BaseModel):
+    chinese: str = Field(min_length=1)
+
+
+def translate(text):
+    result=[]
+    abstract=re.search(r'(?im)^abstract\s*$',text)
+    if abstract and '@' in text[:abstract.start()]:
+        result.append(text[:abstract.start()].strip())
+        result.append('摘要')
+    while text:
+        end=len(text)
+        if end>2000:
+            ends=[m.end() for m in re.finditer(r'[.!?。！？]\s|\n',text[:2000])]
+            end=ends[-1] if ends and ends[-1]>1000 else 2000
+        chunk,text=text[:end].strip(),text[end:].lstrip()
+        prompt=("将以下论文原文完整翻译为简体中文。按段落换行，保留标题、术语缩写、作者姓名、公式、数字和引用。"
+                "合并行内断行，不概括，不解释，不编造缺失内容。只在 chinese 字段中给出译文。\n"+chunk)
+        result.append(infer(Translation,prompt,3000)['data']['chinese'].strip())
+    return '\n\n'.join(result)
+
+
 class Query(BaseModel):
     terms: str
 

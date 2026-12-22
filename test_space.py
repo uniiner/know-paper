@@ -80,6 +80,16 @@ class SpaceTest(unittest.TestCase):
         path=f"/api/papers/{pid}"
         self.assertEqual(client.get(path).json(),["Methods","Results"])
         self.assertEqual(client.get(path+"?original=true").content,raw)
+        page=path+"/pages/1"
+        self.assertTrue(client.get(page).content.startswith(b"\x89PNG"))
+        self.assertEqual(client.get(path+"/pages/3").status_code,404)
+        with patch("tutor.infer",return_value={"data":{"chinese":"研究方法"}}) as model:
+            for _ in range(2):
+                self.assertEqual(client.post(page+"/translate").json(),{"text":"研究方法"})
+            self.assertEqual(model.call_count,1)
+            self.assertIn("Methods",model.call_args.args[1])
+            self.assertNotIn("Results",model.call_args.args[1])
+            self.assertEqual(client.post(path+"/pages/0/translate").status_code,404)
         stream=io.BytesIO()
         with zipfile.ZipFile(stream,"w") as z:
             z.writestr("word/document.xml","<document><p><t>中文标题</t></p><tbl><p><t>表格</t></p></tbl></document>")
@@ -88,6 +98,8 @@ class SpaceTest(unittest.TestCase):
         self.assertEqual(len(client.get("/api/papers").json()),2)
         client.post("/api/auth/register",json={"name":"reader","password":"test-pass"})
         self.assertEqual(client.get("/api/papers").json(),[])
+        self.assertEqual(client.get(page).status_code,404)
+        self.assertEqual(client.post(page+"/translate").status_code,404)
         self.assertEqual(client.get(path+"?original=true").status_code,404)
         self.assertEqual(client.get(path).status_code,404)
         self.assertEqual(send(raw).status_code,409)

@@ -91,6 +91,7 @@ with closing(connect()) as c:
     CREATE TABLE IF NOT EXISTS reviews(pid INTEGER,topic INTEGER,due TEXT,streak INTEGER,correct INTEGER,total INTEGER,mistakes INTEGER,PRIMARY KEY(pid,topic));
     CREATE TABLE IF NOT EXISTS graded(pid INTEGER,attempt TEXT,PRIMARY KEY(pid,attempt));
     CREATE TABLE IF NOT EXISTS chats(pid INTEGER,turn TEXT);
+    CREATE TABLE IF NOT EXISTS translations(pid INTEGER,page INTEGER,text TEXT,PRIMARY KEY(pid,page));
     CREATE TABLE IF NOT EXISTS concepts(pid INTEGER,section INTEGER,term TEXT,data TEXT,
         PRIMARY KEY(pid,section,term));
     CREATE TABLE IF NOT EXISTS analysis(pid INTEGER,stage TEXT,status TEXT,result TEXT,error TEXT,
@@ -297,6 +298,34 @@ def checked(function,*args):
         raise HTTPException(503,"请确认 Ollama 与本地模型可用后重试")
     except (ValueError,KeyError):
         raise HTTPException(502,"模型输出不完整，请重试")
+
+
+@app.get("/api/papers/{pid}/pages/{page}")
+def pdf_page(pid:int,page:int,req:Request):
+    with closing(connect()) as c:
+        uid,_=account(c,req)
+        row=c.execute("SELECT original FROM papers WHERE id=? AND uid=? AND kind!='DOCX'",(pid,uid)).fetchone()
+    if not row:raise HTTPException(404,"无法访问这篇论文")
+    with papers.pdf_lock, papers.pymupdf.open(stream=row[0],filetype="pdf") as doc:
+        if not 1<=page<=len(doc):raise HTTPException(404,"页码不存在")
+        sheet=doc[page-1]
+        scale=min(1800/sheet.rect.width,2600/sheet.rect.height)
+        image=sheet.get_pixmap(matrix=papers.pymupdf.Matrix(scale,scale)).tobytes("png")
+    return Response(image,media_type="image/png",headers={"Cache-Control":"private, no-store"})
+
+
+@app.post("/api/papers/{pid}/pages/{page}/translate")
+def translate_page(pid:int,page:int,req:Request):
+    with closing(connect()) as c:
+        pages=owned(c,req,pid)
+        if not 1<=page<=len(pages):raise HTTPException(404,"页码不存在")
+        source=pages[page-1].strip()
+        if not source:raise HTTPException(400,"此页没有可提取的文字")
+        row=c.execute("SELECT text FROM translations WHERE pid=? AND page=?",(pid,page)).fetchone()
+        if row:return {"text":row[0]}
+        text=checked(tutor.translate,source)
+        c.execute("INSERT OR IGNORE INTO translations VALUES(?,?,?)",(pid,page,text))
+        return {"text":text}
 
 
 @app.get("/api/papers/{pid}/knowledge")
