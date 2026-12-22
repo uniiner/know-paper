@@ -45,7 +45,12 @@ function PaperBody({id,count,storage}:{id:number,count:number,storage:string}){
   }
   async function translate(){
     toggle(!open)
-    if(open||translations[page]||pending)return
+    if(open)return
+    await retryTranslation()
+  }
+
+  async function retryTranslation(){
+    if(translations[page]||pending)return
     wait(page);error(undefined)
     try{
       const {text}=await api(url+'/translate',{})
@@ -74,7 +79,21 @@ function PaperBody({id,count,storage}:{id:number,count:number,storage:string}){
         <b>中文翻译 · 第 {page} 页</b>
         <p>本地 AI 翻译，公式、图表和数字请核对原文。</p>
         {abstract&&<details><summary className="link cursor-pointer">标题与署名原文</summary><div>{credits}</div></details>}
-        <div>{abstract?'摘要\n'+abstract:translated||(failed?.page===page?failed.message+'，收起后可重试。':'正在翻译本页，请稍候…')}</div>
+        <div>
+          {abstract?'摘要\n'+abstract:translated||(
+            failed?.page===page?
+            <>
+              <p>{failed.message}</p>
+              <button
+                className="outlineBtn"
+                onClick={retryTranslation}
+                disabled={!!pending}>
+                重新翻译
+              </button>
+            </>
+            :'正在翻译本页，请稍候…'
+          )}
+        </div>
       </section>}
     </div>
   </section>
