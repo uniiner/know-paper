@@ -1,4 +1,4 @@
-import json, papers, research
+import json, papers, research, knowledge
 from starlette.concurrency import run_in_threadpool
 import hashlib, hmac, os, secrets, sqlite3, time
 from contextlib import closing
@@ -91,6 +91,8 @@ with closing(connect()) as c:
     CREATE TABLE IF NOT EXISTS reviews(pid INTEGER,topic INTEGER,due TEXT,streak INTEGER,correct INTEGER,total INTEGER,mistakes INTEGER,PRIMARY KEY(pid,topic));
     CREATE TABLE IF NOT EXISTS graded(pid INTEGER,attempt TEXT,PRIMARY KEY(pid,attempt));
     CREATE TABLE IF NOT EXISTS chats(pid INTEGER,turn TEXT);
+    CREATE TABLE IF NOT EXISTS concepts(pid INTEGER,section INTEGER,term TEXT,data TEXT,
+        PRIMARY KEY(pid,section,term));
     CREATE TABLE IF NOT EXISTS analysis(pid INTEGER,stage TEXT,status TEXT,result TEXT,error TEXT,
         PRIMARY KEY(pid,stage));
     CREATE TRIGGER IF NOT EXISTS schedule_overview AFTER INSERT ON papers BEGIN
@@ -295,6 +297,46 @@ def checked(function,*args):
         raise HTTPException(503,"请确认 Ollama 与本地模型可用后重试")
     except (ValueError,KeyError):
         raise HTTPException(502,"模型输出不完整，请重试")
+
+
+@app.get("/api/papers/{pid}/knowledge")
+def knowledge_tree(pid:int,req:Request,res:Response):
+    res.headers["Cache-Control"]="no-store"
+    with closing(connect()) as c:
+        pages=owned(c,req,pid)
+        tree=[v for v in knowledge.outline(pages) if not v.get("stop")]
+        for i,t,data in c.execute("SELECT section,term,data FROM concepts WHERE pid=?",(pid,)):
+            if i<len(tree):
+                if t:tree[i].setdefault("notes",{})[t]=json.loads(data)
+                else:tree[i]["terms"]=json.loads(data)
+        return tree
+
+
+class Node(BaseModel):
+    section:int=Field(ge=0)
+    term:str=Field(default="",max_length=80)
+
+
+@app.post("/api/papers/{pid}/knowledge")
+def knowledge_node(pid:int,req:Request,node:Node):
+    i,t=node.section,node.term
+    with closing(connect()) as c:
+        pages=owned(c,req,pid)
+        tree=knowledge.outline(pages)
+        if i>=len(tree) or tree[i].get("stop"):
+            raise HTTPException(404,"章节不存在")
+        saved={key:json.loads(data) for key,data in c.execute(
+            "SELECT term,data FROM concepts WHERE pid=? AND section=?",(pid,i))}
+        if t in saved:return saved[t]
+        root=any(x["name"]==t for x in saved.get("",[]))
+        if t and not (root or
+                      any(t in data["prerequisites"] or t in data["meaning"] or t in data["example"] for key,data in saved.items() if key)):
+            raise HTTPException(400,"请从本节术语或前置知识中选择")
+        parts=list(knowledge.blocks(pages,tree,i))
+        if not parts:raise HTTPException(400,"本节没有可提取的文字")
+        data=checked(knowledge.explain,t,parts,root) if t else checked(knowledge.extract,parts)
+        c.execute("INSERT OR IGNORE INTO concepts VALUES(?,?,?,?)",(pid,i,t,json.dumps(data,ensure_ascii=False)))
+        return json.loads(c.execute("SELECT data FROM concepts WHERE pid=? AND section=? AND term=?",(pid,i,t)).fetchone()[0])
 
 
 @app.get("/api/papers/{pid}/chat")
@@ -531,8 +573,3 @@ def stats(pid:int, req:Request,res:Response):
         return dict(seconds=seconds[0] if seconds else 0)
 
 app.mount("/", StaticFiles(directory=root / "static", html=True))
-
-
-
-
-

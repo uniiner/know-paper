@@ -153,6 +153,34 @@ class SpaceTest(unittest.TestCase):
             self.assertEqual(client.post(path,json=dict(page=1,mode="text",text="alpha")).status_code,404)
             self.assertEqual(model.call_count,3)
 
+    def test_knowledge(self):
+        import json, knowledge
+        from contextlib import closing
+        pages=["1 Introduction\nAttention models compute weights.\n2 Methods\nMore words."]
+        self.assertEqual(knowledge.outline(["第一章 绪论\n正文"])[0]["title"],"第一章 绪论")
+        self.assertTrue(knowledge.outline(["some text"])[0]["fallback"])
+        self.assertEqual(len(knowledge.outline(["1 Methods\n3.4 Score\n2 Results"])),2)
+        with closing(connect()) as c:
+            pid=c.execute("INSERT INTO papers(uid,content) VALUES(0,?)",(json.dumps(pages),)).lastrowid
+        client=TestClient(app,base_url="http://localhost")
+        path=f"/api/papers/{pid}/knowledge"
+        def ask(term,section=0):
+            return client.post(path,json=dict(section=section,term=term))
+        note=dict(meaning="向量计算",example="注意力示例",prerequisites=["向量"])
+        with patch("tutor.infer",side_effect=[{"data":{"terms":["Attention","madeup","More words"]}},
+                                              {"data":note},{"data":dict(note,prerequisites=[])}]) as model:
+            self.assertEqual([t["name"] for t in ask("").json()],["Attention"])
+            self.assertEqual(ask("Attention").json(),note)
+            self.assertEqual(ask("向量").status_code,200)
+            self.assertEqual(ask("向量").status_code,200)
+            self.assertEqual(ask("madeup").status_code,400)
+            self.assertEqual(ask("",8).status_code,404)
+            self.assertEqual(model.call_count,3)
+            self.assertIn("向量",client.get(path).json()[0]["notes"])
+            client.post("/api/auth/register",json={"name":"maptest","password":"test-pass"})
+            self.assertEqual(client.get(path).status_code,404)
+            self.assertEqual(ask("向量").status_code,404)
+
     def test_coaching(self):
         from contextlib import closing
         with closing(connect()) as c:

@@ -1,3 +1,4 @@
+import Knowledge from './Knowledge'
 import Visuals from './Visuals'
 import Pathway from './Pathway'
 import React,{useState,useEffect} from 'react'
@@ -39,7 +40,9 @@ export default function Study({id,owner,kind,reading,compare,shortcuts,mentoring
   const [busy,wait]=useState(false)
   const [refresh,reload]=useState(0)
   const [learning,showLesson]=useState(()=>localStorage.getItem(key+':view')==='lesson')
+  const [mapping,mapTo]=useState(false)
   function enter(value:boolean){
+    mapTo(false)
     localStorage.setItem(key+':view',value?'lesson':'overview')
     showLesson(value)
   }
@@ -83,15 +86,18 @@ export default function Study({id,owner,kind,reading,compare,shortcuts,mentoring
   const current=questions[answers.length]
   const done=unit&&!current
   const [chapter,change]=useState(-1)
-  useEffect(()=>{setTopic(learning&&done?chapter:-1)},[learning,done,chapter,setTopic])
+  useEffect(()=>{setTopic(!mapping&&learning&&done?chapter:-1)},[mapping,learning,done,chapter,setTopic])
   return <section className="mt-6">
     {error&&<button role="alert" onClick={()=>reload(v=>v+1)}>{error} 点击重试</button>}
     <div className="switch8">
-      <button aria-pressed={!learning} onClick={()=>enter(false)}>论文导读</button>
-      {unit&&<button aria-pressed={learning} onClick={()=>enter(true)}>{done?'我的微课':answers.length?'继续摸底':'进入摸底'}</button>}
+      <button aria-pressed={!mapping&&!learning} onClick={()=>enter(false)}>论文导读</button>
+      {unit&&<button aria-pressed={!mapping&&learning} onClick={()=>enter(true)}>{done?'我的微课':answers.length?'继续摸底':'进入摸底'}</button>}
+      <button aria-pressed={mapping} onClick={()=>mapTo(!mapping)}>章节树</button>
       <button aria-pressed={mentoring} onClick={mentor}>AI 导师</button>
       <button aria-pressed={reading} onClick={compare}>{reading?'收起对照':'对照原文'}</button>
     </div>
+    {mapping&&<div className="studyBox"><Knowledge id={id} storage={key+':knowledge'}/></div>}
+    <div className={mapping?'hidden':''}>
     {!!shortcuts.length&&<div className="row mb-4 text-sm"><b>重点精讲</b>{shortcuts}</div>}
     <div className="studyBox">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -135,6 +141,7 @@ export default function Study({id,owner,kind,reading,compare,shortcuts,mentoring
         <p>课程生成 · {course?.seconds} 秒 · {course?.tokens} tokens</p>
       </div>}
       <p>AI 根据论文选段生成，结论和答案请结合原文核实。</p>
+    </div>
     </div>
   </section>
 }

@@ -253,3 +253,15 @@ button.answer:disabled:not(.right,.wrong){background:#fff;color:#496079}
  .tree10 .adjust10{margin:0;font-size:13px}
  .switch8 button{font-size:13px;white-space:nowrap}
 }
+
+.map11{display:grid;grid-template-columns:minmax(190px,30%) minmax(0,1fr);gap:22px;align-items:start}
+.map11 nav{max-height:66vh;overflow:auto;border-right:1px solid #e2eaf5;padding-right:10px}
+.map11 nav b{position:sticky;top:0;background:white;color:#103865;padding:6px 0 10px}
+.map11 nav button{font-size:14px;text-align:left;justify-content:space-between;padding:8px;width:100%;border-radius:9px;line-height:1.5}
+.map11 nav button:hover,.map11 nav button[aria-current]{background:#ecf4ff;color:#095bc8}
+.map11 nav strong{font-size:12px;color:#067966}
+.map11 .row button{max-width:100%;white-space:normal;overflow-wrap:anywhere;display:block}
+.trail11{color:#145cab;font-size:14px}
+.trail11 button:last-child{color:#142f53;font-weight:700}
+@media(max-width:960px){.map11{grid-template-columns:minmax(0,1fr)}.map11 nav{max-height:180px;border:0;border-bottom:1px solid #e2eaf5}}
+@media(max-width:550px){.switch8{flex-wrap:wrap}.switch8 button{font-size:12px;flex-basis:28%}}

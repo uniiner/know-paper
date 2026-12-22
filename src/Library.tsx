@@ -121,7 +121,7 @@ export default function Library({owner,initial,target,onActive,onIdea}:{onIdea:(
       if(!a)return
       e.preventDefault()
       const n=Number(a.hash.slice(5))
-      if(pages[n-1]!=null)move(locate(pages,n,a.dataset.quote||a.nextSibling?.textContent||''))
+      if(pages[n-1]!=null)move(locate(pages,n,a.dataset.start?pages[n-1].slice(+a.dataset.start,+a.dataset.start+36):a.dataset.quote||a.nextSibling?.textContent||''))
     }}>
     <div className="min-w-0">
     <Study setTopic={setTopic} mentoring={panel==='mentor'} mentor={()=>panelTo(panel==='mentor'?'closed':'mentor')} shortcuts={readingLinks(pages).map(l=><button className="link" key={l.name} onClick={()=>move({...locate(pages,l.page,l.start),mode:l.mode})}>{l.name} · 第 {l.page} 页</button>)} reading={reading} compare={()=>reading?closeReader():move(pos)} kind={/attention|注意力|transformer/i.test(selected.title+pages[0])?'attention':/卷积|\bcnn\b|convolution/i.test(selected.title+pages[0])?'cnn':''} key={selected.id} id={selected.id} owner={owner}/>
