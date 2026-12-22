@@ -109,5 +109,3 @@ node test_visuals.cjs
 ~~~powershell
 .venv\Scripts\python.exe -m unittest test_space test_evidence
 ~~~
-
-原型由 Codex 辅助生成。完成课程提交前需本人核验、修改并记录贡献。
