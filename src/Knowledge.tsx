@@ -61,6 +61,15 @@ export default function Knowledge({id,storage}:{id:number,storage:string}){
       {section.terms&&<div className="row">{section.terms.map(t=><button key={t.name} className={path[0]===t.name?'primary':'outlineBtn'} disabled={busy} onClick={()=>open(index,[t.name])}>{t.name}</button>)}</div>}
       {!section.terms&&!busy&&!error&&<><p>选择章节后，AI 会从本节选段提取术语。点击术语可以沿着前置知识逐层回顾。</p><button className="primary justify-self-start" onClick={()=>open(index,[])}>提取本节术语</button></>}
       {section.terms&&!term&&<p>选择一个术语，查看原文出处和学习路径。</p>}
+      {path.length>1&&(
+        <button
+          className="outlineBtn"
+          disabled={busy}
+          onClick={()=>visit(index,path.slice(0,-1))}
+        >
+          ← 返回上一级知识点
+        </button>
+      )}
       {!!term&&<div className="row trail11">{path.map((t,j)=><React.Fragment key={t}>{j>0&&<ChevronRight size={14}/>}<button disabled={busy} onClick={()=>visit(index,path.slice(0,j+1))}>{t}</button></React.Fragment>)}</div>}
       {busy&&<p role="status">{term?'正在讲解「'+term+'」…':'正在提取并核对本节术语…'}</p>}
       {error&&<div role="alert">{error}<button className="link" onClick={()=>open(index,path)}>重试</button></div>}
