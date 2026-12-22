@@ -63,6 +63,7 @@ function PaperBody({id,count,storage}:{id:number,count:number,storage:string}){
         </select>
         <button aria-label="下一页" disabled={page===count} onClick={()=>turn(page+1)}><ChevronRight/></button>
       </div>
+      <a className="outlineBtn" href={'/api/papers/'+id+'?original=true#page='+page} target="_blank" rel="noopener">打开本页 PDF</a>
       <button className="outlineBtn" aria-expanded={open} disabled={!!pending&&pending!==page} onClick={translate}>
         <Languages/>{open?'收起翻译':pending&&pending!==page?'第 '+pending+' 页翻译中':'中文翻译'}
       </button>
